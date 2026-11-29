@@ -1,4 +1,4 @@
-name: Stream Match to Facebook (Darker + Low Sat + Stealth Dots)
+name: Stream Match to Facebook (Pink Scoreboard Area Tint)
 
 on:
   workflow_dispatch:
@@ -320,7 +320,7 @@ jobs:
               scale=1304:627,\
               rotate='0.0075*sin(t*0.5)':fillcolor=black@0:ow=1304:oh=627,\
               crop=1280:615:(iw-1280)/2:(ih-615)/2[top_tilted];\
-              [vbot_raw]crop=1280:105:0:615[bot_straight];\
+              [vbot_raw]crop=1280:105:0:615,hue=h='-20':s=1.35,colorbalance=rs=0.22:gs=-0.12:bs=0.12:rm=0.18:gm=-0.08:bm=0.10[bot_straight];\
               [bg][bot_straight]overlay=0:615:shortest=1[with_bot];\
               [with_bot][top_tilted]overlay=0:0:shortest=1,\
               drawbox=x=0:y=0:w=1280:h=4:color=white@0.22:t=fill,\
@@ -333,9 +333,7 @@ jobs:
               drawbox=x='mod(650+t*45,1260)':y='330+45*sin(t*0.7+3.3)':w=4:h=4:color=white@0.012:t=fill,\
               drawbox=x='mod(820+t*45,1260)':y='260+45*sin(t*0.7+4.4)':w=4:h=4:color=white@0.012:t=fill,\
               drawbox=x='mod(990+t*45,1260)':y='190+45*sin(t*0.7+5.5)':w=4:h=4:color=white@0.012:t=fill,\
-              drawbox=x=380:y=568:w=520:h=34:color=black@0.68:t=fill,\
-              drawbox=x=380:y=568:w=520:h=2:color=white@0.35:t=fill,\
-              drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='WATCH FULL HD MATCH WWW.STREAMX.WEBSITE':x=396:y='577+if(lt(mod(t\,10)\,0.8)\,(1-mod(t\,10)/0.8)*16\,if(gt(mod(t\,10)\,8.2)\,((mod(t\,10)-8.2)/1.8)*18\,0))':fontsize=15:fontcolor='white@0.95':alpha='if(lt(mod(t\,10)\,0.8)\,mod(t\,10)/0.8\,if(gt(mod(t\,10)\,8.2)\,max(0\,1-(mod(t\,10)-8.2)/1.0)\,1))',\
+              drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='WATCH FULL HD MATCH WWW.STREAMX.WEBSITE':x=396:y='577+if(lt(mod(t\,10)\,0.8)\,(1-mod(t\,10)/0.8)*16\,if(gt(mod(t\,10)\,8.2)\,((mod(t\,10)-8.2)/1.8)*18\,0))':fontsize=15:fontcolor='white@0.98':alpha='if(lt(mod(t\,10)\,0.8)\,mod(t\,10)/0.8\,if(gt(mod(t\,10)\,8.2)\,max(0\,1-(mod(t\,10)-8.2)/1.0)\,1))',\
               drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='STREAMX LIVE':x='(w-text_w)/2+110*sin(t*0.35)':y='(h-text_h)/2-35+45*cos(t*0.28)':fontsize=26:fontcolor=white@0.26[v_base];\
               [2:v]scale=420:84:force_original_aspect_ratio=decrease,pad=420:84:(ow-iw)/2:(oh-ih)/2:color=black@0.0,format=rgba[logo_scaled];\
               [v_base][logo_scaled]overlay=x=890:y=20:shortest=1[v];\
