@@ -1,4 +1,4 @@
-name: Stream Match to Facebook (3s Color Shift + Darker Look)
+name: Stream Match to Facebook (Darker + Low Sat + Stealth Dots)
 
 on:
   workflow_dispatch:
@@ -307,7 +307,7 @@ jobs:
               -filter_complex "\
               color=c=black:s=1280x720:r=20[bg];\
               [0:v]scale=1320:742,fps=20,\
-              eq=brightness=-0.06,\
+              eq=brightness=-0.12:saturation=0.82:gamma=0.92,\
               crop=w=1280:h=720:x='20+14*sin(t*0.45)':y='11+10*cos(t*0.38)',\
               split=2[vtop_raw][vbot_raw];\
               [vtop_raw]crop=1280:615:0:0,split=2[vleft][vright];\
@@ -327,12 +327,12 @@ jobs:
               drawbox=x=0:y=716:w=1280:h=4:color=white@0.22:t=fill,\
               drawbox=x=0:y=0:w=4:h=720:color=white@0.22:t=fill,\
               drawbox=x=1276:y=0:w=4:h=720:color=white@0.22:t=fill,\
-              drawbox=x='mod(140+t*45,1260)':y='120+45*sin(t*0.7+0.0)':w=4:h=4:color=white@0.045:t=fill,\
-              drawbox=x='mod(310+t*45,1260)':y='190+45*sin(t*0.7+1.1)':w=4:h=4:color=white@0.045:t=fill,\
-              drawbox=x='mod(480+t*45,1260)':y='260+45*sin(t*0.7+2.2)':w=4:h=4:color=white@0.045:t=fill,\
-              drawbox=x='mod(650+t*45,1260)':y='330+45*sin(t*0.7+3.3)':w=4:h=4:color=white@0.045:t=fill,\
-              drawbox=x='mod(820+t*45,1260)':y='260+45*sin(t*0.7+4.4)':w=4:h=4:color=white@0.045:t=fill,\
-              drawbox=x='mod(990+t*45,1260)':y='190+45*sin(t*0.7+5.5)':w=4:h=4:color=white@0.045:t=fill,\
+              drawbox=x='mod(140+t*45,1260)':y='120+45*sin(t*0.7+0.0)':w=4:h=4:color=white@0.012:t=fill,\
+              drawbox=x='mod(310+t*45,1260)':y='190+45*sin(t*0.7+1.1)':w=4:h=4:color=white@0.012:t=fill,\
+              drawbox=x='mod(480+t*45,1260)':y='260+45*sin(t*0.7+2.2)':w=4:h=4:color=white@0.012:t=fill,\
+              drawbox=x='mod(650+t*45,1260)':y='330+45*sin(t*0.7+3.3)':w=4:h=4:color=white@0.012:t=fill,\
+              drawbox=x='mod(820+t*45,1260)':y='260+45*sin(t*0.7+4.4)':w=4:h=4:color=white@0.012:t=fill,\
+              drawbox=x='mod(990+t*45,1260)':y='190+45*sin(t*0.7+5.5)':w=4:h=4:color=white@0.012:t=fill,\
               drawbox=x=380:y=568:w=520:h=34:color=black@0.68:t=fill,\
               drawbox=x=380:y=568:w=520:h=2:color=white@0.35:t=fill,\
               drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='WATCH FULL HD MATCH WWW.STREAMX.WEBSITE':x=396:y='577+if(lt(mod(t\,10)\,0.8)\,(1-mod(t\,10)/0.8)*16\,if(gt(mod(t\,10)\,8.2)\,((mod(t\,10)-8.2)/1.8)*18\,0))':fontsize=15:fontcolor='white@0.95':alpha='if(lt(mod(t\,10)\,0.8)\,mod(t\,10)/0.8\,if(gt(mod(t\,10)\,8.2)\,max(0\,1-(mod(t\,10)-8.2)/1.0)\,1))',\
