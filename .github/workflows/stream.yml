@@ -1,4 +1,4 @@
-name: Stream Match to Facebook (PRIME ENGLISH + Sony Logo Cover)
+name: Stream Match to Facebook (Larger Logo + PRIME ENGLISH)
 
 on:
   workflow_dispatch:
@@ -88,15 +88,15 @@ jobs:
             });
 
             let tried540Once = false;
-            let clickedPrimeEnglishOnce = false;
+            let primeActiveConfirmed = false;
 
             async function loadMatchPage() {
               console.log('Navigating to match stream...');
               tried540Once = false;
-              clickedPrimeEnglishOnce = false;
+              primeActiveConfirmed = false;
               try {
                 await page.goto(TARGET_URL, {
-                  waitUntil: 'domcontentloaded',
+                  waitUntil: 'networkidle2',
                   timeout: 60000
                 });
                 console.log('Loaded URL:', page.url());
@@ -107,22 +107,74 @@ jobs:
 
             await loadMatchPage();
 
-            async function clickPrimeEnglishServer(frame) {
-              return frame.evaluate(() => {
-                const els = Array.from(document.querySelectorAll('button, a, div, span, li'));
-                for (const el of els) {
-                  const txt = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
-                  if (txt === 'prime english' || txt === 's2 prime english' || txt.includes('prime english')) {
-                    const target = el.closest('button, a, [role="button"]') || el;
+            async function clickPrimeEnglishServer() {
+              for (const frame of page.frames()) {
+                const boxInfo = await frame.evaluate(() => {
+                  const all = Array.from(document.querySelectorAll('button, a, div, span, li, p'));
+                  let best = null;
+                  let bestArea = Infinity;
+
+                  for (const el of all) {
+                    const txt = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+                    if (!txt) continue;
+                    if (txt.includes('prime english') || (txt.includes('prime') && txt.includes('english') && txt.length < 40)) {
+                      const clickable = el.closest('button, a, [role="button"], [onclick]') || el;
+                      const rect = clickable.getBoundingClientRect();
+                      const area = rect.width * rect.height;
+                      if (rect.width > 20 && rect.height > 15 && area < bestArea) {
+                        bestArea = area;
+                        best = {
+                          x: rect.left + rect.width / 2,
+                          y: rect.top + rect.height / 2,
+                          text: (clickable.innerText || clickable.textContent || '').replace(/\s+/g, ' ').trim()
+                        };
+                      }
+                    }
+                  }
+
+                  if (!best) return null;
+
+                  const targetEl = Array.from(document.querySelectorAll('button, a, div, span, li, p'))
+                    .map((e) => e.closest('button, a, [role="button"], [onclick]') || e)
+                    .find((e) => {
+                      const r = e.getBoundingClientRect();
+                      return Math.abs((r.left + r.width / 2) - best.x) < 2 && Math.abs((r.top + r.height / 2) - best.y) < 2;
+                    });
+
+                  if (targetEl) {
                     try {
-                      target.scrollIntoView({ block: 'center' });
-                      target.click();
-                      return true;
+                      targetEl.scrollIntoView({ block: 'center', inline: 'center' });
+                    } catch (e) {}
+                    const r2 = targetEl.getBoundingClientRect();
+                    best.x = r2.left + r2.width / 2;
+                    best.y = r2.top + r2.height / 2;
+                    for (const evName of ['pointerdown', 'mousedown', 'mouseup', 'click']) {
+                      targetEl.dispatchEvent(new MouseEvent(evName, {
+                        bubbles: true,
+                        cancelable: true,
+                        view: window
+                      }));
+                    }
+                    try {
+                      targetEl.click();
                     } catch (e) {}
                   }
+
+                  return best;
+                }).catch(() => null);
+
+                if (boxInfo) {
+                  try {
+                    await page.mouse.move(boxInfo.x, boxInfo.y);
+                    await page.mouse.click(boxInfo.x, boxInfo.y);
+                  } catch (e) {}
+                  console.log('[SERVER]: Clicked PRIME ENGLISH ->', boxInfo.text, `(${Math.round(boxInfo.x)}, ${Math.round(boxInfo.y)})`);
+                  return true;
                 }
-                return false;
-              }).catch(() => false);
+              }
+
+              console.log('[SERVER]: PRIME ENGLISH button NOT found yet.');
+              return false;
             }
 
             async function select540pIfAvailable(frame) {
@@ -168,16 +220,9 @@ jobs:
               let maxCurrentTime = -1;
               let maxReadyState = 0;
 
-              if (!clickedPrimeEnglishOnce) {
-                for (const frame of frames) {
-                  const clicked = await clickPrimeEnglishServer(frame);
-                  if (clicked) {
-                    console.log('[SERVER]: Clicked PRIME ENGLISH server button.');
-                    clickedPrimeEnglishOnce = true;
-                    await new Promise((r) => setTimeout(r, 2500));
-                    break;
-                  }
-                }
+              if (!primeActiveConfirmed) {
+                await clickPrimeEnglishServer();
+                await new Promise((r) => setTimeout(r, 1500));
               }
 
               for (let i = 0; i < frames.length; i++) {
@@ -267,16 +312,7 @@ jobs:
               if (!anyVideoFound) {
                 noVideoTicks += 1;
                 console.log('[WATCHDOG]: No video element found, noVideoTicks =', noVideoTicks);
-                if (noVideoTicks === 2) {
-                  for (const frame of frames) {
-                    const clicked = await clickPrimeEnglishServer(frame);
-                    if (clicked) {
-                      console.log('[SERVER]: Re-clicked PRIME ENGLISH server button.');
-                      break;
-                    }
-                  }
-                }
-                if (noVideoTicks >= 6) {
+                if (noVideoTicks >= 5) {
                   noVideoTicks = 0;
                   await loadMatchPage();
                 }
@@ -293,6 +329,7 @@ jobs:
                 } else {
                   stuckTicks = 0;
                   lastProgressTime = maxCurrentTime;
+                  primeActiveConfirmed = true;
                 }
 
                 if (stuckTicks === 1) {
@@ -316,6 +353,7 @@ jobs:
                   console.log('[WATCHDOG]: Live video still lagging, reloading page...');
                   stuckTicks = 0;
                   lastProgressTime = -1;
+                  primeActiveConfirmed = false;
                   await loadMatchPage();
                 }
               }
@@ -376,8 +414,8 @@ jobs:
               drawbox=x=380:y=568:w=520:h=2:color=white@0.35:t=fill,\
               drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='WATCH FULL HD MATCH WWW.STREAMX.WEBSITE':x=396:y='577+if(lt(mod(t\,10)\,0.8)\,(1-mod(t\,10)/0.8)*16\,if(gt(mod(t\,10)\,8.2)\,((mod(t\,10)-8.2)/1.8)*18\,0))':fontsize=15:fontcolor='white@0.98':alpha='if(lt(mod(t\,10)\,0.8)\,mod(t\,10)/0.8\,if(gt(mod(t\,10)\,8.2)\,max(0\,1-(mod(t\,10)-8.2)/1.0)\,1))',\
               drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='STREAMX LIVE':x='(w-text_w)/2+110*sin(t*0.35)':y='(h-text_h)/2-35+45*cos(t*0.28)':fontsize=26:fontcolor=white@0.26[v_base];\
-              [2:v]scale=124:56:force_original_aspect_ratio=decrease,pad=124:56:(ow-iw)/2:(oh-ih)/2:color=black@0.0,format=rgba[logo_scaled];\
-              [v_base][logo_scaled]overlay=x=1140:y=16:shortest=1[v];\
+              [2:v]scale=180:82:force_original_aspect_ratio=decrease,pad=180:82:(ow-iw)/2:(oh-ih)/2:color=black@0.0,format=rgba[logo_scaled];\
+              [v_base][logo_scaled]overlay=x=1085:y=14:shortest=1[v];\
               anoisesrc=color=pink:amplitude=0.015:sample_rate=44100[amb_tex];\
               [1:a]adelay=2500|2500,highpass=f=75,lowpass=f=2400,\
               equalizer=f=320:t=q:w=1.5:g=-3,equalizer=f=1450:t=q:w=1.2:g=2.5,\
@@ -398,4 +436,3 @@ jobs:
           FFEOF
 
           bash run_stream.sh
-          
