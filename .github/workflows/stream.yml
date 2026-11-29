@@ -1,4 +1,4 @@
-name: Stream Match to Facebook (SL A vs PAK A - SONYLIV PPV)
+name: Stream Match to Facebook (Audio Sync + Lag Fix - SONYLIV PPV)
 
 on:
   workflow_dispatch:
@@ -173,7 +173,6 @@ jobs:
                 }
               }
 
-              console.log('[SERVER]: SONYLIV PPV button NOT found yet.');
               return false;
             }
 
@@ -371,7 +370,7 @@ jobs:
 
             await new Promise((r) => setTimeout(r, 10000));
             await ensureFullscreenAutoPlayInFrames();
-            setInterval(ensureFullscreenAutoPlayInFrames, 4000);
+            setInterval(ensureFullscreenAutoPlayInFrames, 5000);
 
             await new Promise(() => {});
           })();
@@ -426,14 +425,15 @@ jobs:
               drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='STREAMX LIVE':x='(w-text_w)/2+110*sin(t*0.35)':y='(h-text_h)/2-35+45*cos(t*0.28)':fontsize=26:fontcolor=white@0.26[v_base];\
               [2:v]scale=180:82:force_original_aspect_ratio=decrease,pad=180:82:(ow-iw)/2:(oh-ih)/2:color=black@0.0,format=rgba[logo_scaled];\
               [v_base][logo_scaled]overlay=x=1085:y=14:shortest=1[v];\
-              anoisesrc=color=pink:amplitude=0.015:sample_rate=44100[amb_tex];\
-              [1:a]adelay=2500|2500,highpass=f=75,lowpass=f=2400,\
+              anoisesrc=color=pink:amplitude=0.015:sample_rate=44100,asetpts=PTS-STARTPTS[amb_tex];\
+              [1:a]highpass=f=75,lowpass=f=2400,\
               equalizer=f=320:t=q:w=1.5:g=-3,equalizer=f=1450:t=q:w=1.2:g=2.5,\
               bass=g=10:f=110:w=0.8,\
-              asetrate=44100*0.78,atempo=1.282,aresample=44100:async=1000:first_pts=0[main_a];\
+              asetrate=44100*0.78,atempo=1.282,aresample=44100:async=1:first_pts=0,asetpts=PTS-STARTPTS[main_a];\
               [main_a][amb_tex]amix=inputs=2:weights='1 0.16':duration=shortest:dropout_transition=3,asetpts=PTS-STARTPTS[a]" \
               -map "[v]" -map "[a]" \
-              -c:v libx264 -preset ultrafast -tune zerolatency -pix_fmt yuv420p -g 40 -keyint_min 40 -b:v 1100k -maxrate 1250k -bufsize 2200k \
+              -vsync cfr \
+              -c:v libx264 -preset ultrafast -tune zerolatency -pix_fmt yuv420p -g 40 -keyint_min 40 -b:v 1000k -maxrate 1150k -bufsize 2000k \
               -max_muxing_queue_size 8192 \
               -c:a aac -b:a 112k -ar 44100 -ac 2 \
               -user_agent "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36" \
