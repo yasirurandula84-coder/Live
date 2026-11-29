@@ -1,4 +1,4 @@
-name: Stream Match to Facebook (AUS vs ENG + FANCODE)
+name: Stream Match to Facebook (SL A vs PAK A - SONYLIV PPV)
 
 on:
   workflow_dispatch:
@@ -45,7 +45,7 @@ jobs:
           cat << 'EOF' > launch.js
           const puppeteer = require('puppeteer');
 
-          const TARGET_URL = 'https://www.streamx.website/match?id=cricket-1-australia-vs-england&title=Australia%20Vs%20England';
+          const TARGET_URL = 'https://www.streamx.website/match?id=cricket-1-sri-lanka-a-vs-pakistan-a&title=Sri%20Lanka%20A%20Vs%20Pakistan%20A';
 
           (async () => {
             const browser = await puppeteer.launch({
@@ -88,12 +88,12 @@ jobs:
             });
 
             let tried540Once = false;
-            let fancodeActiveConfirmed = false;
+            let serverActiveConfirmed = false;
 
             async function loadMatchPage() {
               console.log('Navigating to match stream...');
               tried540Once = false;
-              fancodeActiveConfirmed = false;
+              serverActiveConfirmed = false;
               try {
                 await page.goto(TARGET_URL, {
                   waitUntil: 'networkidle2',
@@ -107,7 +107,7 @@ jobs:
 
             await loadMatchPage();
 
-            async function clickFancodeServer() {
+            async function clickSonyLivPpvServer() {
               for (const frame of page.frames()) {
                 const boxInfo = await frame.evaluate(() => {
                   const all = Array.from(document.querySelectorAll('button, a, div, span, li, p'));
@@ -117,7 +117,7 @@ jobs:
                   for (const el of all) {
                     const txt = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
                     if (!txt) continue;
-                    if (txt.includes('fancode') || (txt.includes('fan code') && txt.length < 40)) {
+                    if (txt.includes('sonyliv ppv') || (txt.includes('sonyliv') && txt.includes('ppv') && txt.length < 45)) {
                       const clickable = el.closest('button, a, [role="button"], [onclick]') || el;
                       const rect = clickable.getBoundingClientRect();
                       const area = rect.width * rect.height;
@@ -168,12 +168,12 @@ jobs:
                     await page.mouse.move(boxInfo.x, boxInfo.y);
                     await page.mouse.click(boxInfo.x, boxInfo.y);
                   } catch (e) {}
-                  console.log('[SERVER]: Clicked FANCODE ->', boxInfo.text, `(${Math.round(boxInfo.x)}, ${Math.round(boxInfo.y)})`);
+                  console.log('[SERVER]: Clicked SONYLIV PPV ->', boxInfo.text, `(${Math.round(boxInfo.x)}, ${Math.round(boxInfo.y)})`);
                   return true;
                 }
               }
 
-              console.log('[SERVER]: FANCODE button NOT found yet.');
+              console.log('[SERVER]: SONYLIV PPV button NOT found yet.');
               return false;
             }
 
@@ -220,8 +220,8 @@ jobs:
               let maxCurrentTime = -1;
               let maxReadyState = 0;
 
-              if (!fancodeActiveConfirmed) {
-                await clickFancodeServer();
+              if (!serverActiveConfirmed) {
+                await clickSonyLivPpvServer();
                 await new Promise((r) => setTimeout(r, 1500));
               }
 
@@ -271,6 +271,9 @@ jobs:
                     v.preload = 'auto';
                     v.playbackRate = 1.0;
                     v.disablePictureInPicture = true;
+                    v.style.display = 'block';
+                    v.style.visibility = 'visible';
+                    v.style.opacity = '1';
                     v.style.position = 'fixed';
                     v.style.top = '0';
                     v.style.left = '0';
@@ -312,7 +315,10 @@ jobs:
               if (!anyVideoFound) {
                 noVideoTicks += 1;
                 console.log('[WATCHDOG]: No video element found, noVideoTicks =', noVideoTicks);
-                if (noVideoTicks >= 5) {
+                if (noVideoTicks === 2 || noVideoTicks === 4) {
+                  await clickSonyLivPpvServer();
+                }
+                if (noVideoTicks >= 7) {
                   noVideoTicks = 0;
                   await loadMatchPage();
                 }
@@ -323,22 +329,26 @@ jobs:
               tried540Once = true;
 
               if (maxCurrentTime >= 0) {
-                if (Math.abs(maxCurrentTime - lastProgressTime) < 0.25 || maxReadyState < 2) {
+                if (Math.abs(maxCurrentTime - lastProgressTime) < 0.15 || maxReadyState < 2) {
                   stuckTicks += 1;
-                  console.log('[WATCHDOG]: Live video lagging/stalled, stuckTicks =', stuckTicks, 'readyState =', maxReadyState);
+                  console.log('[WATCHDOG]: Video black/stalled, stuckTicks =', stuckTicks, 'readyState =', maxReadyState);
                 } else {
                   stuckTicks = 0;
                   lastProgressTime = maxCurrentTime;
-                  fancodeActiveConfirmed = true;
+                  serverActiveConfirmed = true;
                 }
 
-                if (stuckTicks === 1) {
-                  console.log('[WATCHDOG]: Jumping to live edge and forcing play()...');
+                if (stuckTicks === 2) {
+                  console.log('[WATCHDOG]: Re-checking SONYLIV PPV server & resuming video...');
+                  serverActiveConfirmed = false;
+                  await clickSonyLivPpvServer();
                   for (const frame of page.frames()) {
                     await frame.evaluate(() => {
                       document.querySelectorAll('video').forEach((v) => {
                         try {
-                          if (v.buffered && v.buffered.length > 0) {
+                          if (v.readyState < 2 || v.networkState === 3) {
+                            v.load();
+                          } else if (v.buffered && v.buffered.length > 0) {
                             const end = v.buffered.end(v.buffered.length - 1);
                             if (end - v.currentTime > 0.8) {
                               v.currentTime = Math.max(0, end - 0.3);
@@ -349,11 +359,11 @@ jobs:
                       });
                     }).catch(() => {});
                   }
-                } else if (stuckTicks >= 3) {
-                  console.log('[WATCHDOG]: Live video still lagging, reloading page...');
+                } else if (stuckTicks >= 6) {
+                  console.log('[WATCHDOG]: Video black/frozen for too long, reloading page...');
                   stuckTicks = 0;
                   lastProgressTime = -1;
-                  fancodeActiveConfirmed = false;
+                  serverActiveConfirmed = false;
                   await loadMatchPage();
                 }
               }
