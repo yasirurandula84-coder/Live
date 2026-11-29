@@ -1,4 +1,4 @@
-name: Stream Match to Facebook (Larger Logo + PRIME ENGLISH)
+name: Stream Match to Facebook (AUS vs ENG + FANCODE)
 
 on:
   workflow_dispatch:
@@ -45,7 +45,7 @@ jobs:
           cat << 'EOF' > launch.js
           const puppeteer = require('puppeteer');
 
-          const TARGET_URL = 'https://www.streamx.website/match?id=cricket-0-new-zealand-vs-india&title=New%20Zealand%20Vs%20India';
+          const TARGET_URL = 'https://www.streamx.website/match?id=cricket-1-australia-vs-england&title=Australia%20Vs%20England';
 
           (async () => {
             const browser = await puppeteer.launch({
@@ -88,12 +88,12 @@ jobs:
             });
 
             let tried540Once = false;
-            let primeActiveConfirmed = false;
+            let fancodeActiveConfirmed = false;
 
             async function loadMatchPage() {
               console.log('Navigating to match stream...');
               tried540Once = false;
-              primeActiveConfirmed = false;
+              fancodeActiveConfirmed = false;
               try {
                 await page.goto(TARGET_URL, {
                   waitUntil: 'networkidle2',
@@ -107,7 +107,7 @@ jobs:
 
             await loadMatchPage();
 
-            async function clickPrimeEnglishServer() {
+            async function clickFancodeServer() {
               for (const frame of page.frames()) {
                 const boxInfo = await frame.evaluate(() => {
                   const all = Array.from(document.querySelectorAll('button, a, div, span, li, p'));
@@ -117,7 +117,7 @@ jobs:
                   for (const el of all) {
                     const txt = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
                     if (!txt) continue;
-                    if (txt.includes('prime english') || (txt.includes('prime') && txt.includes('english') && txt.length < 40)) {
+                    if (txt.includes('fancode') || (txt.includes('fan code') && txt.length < 40)) {
                       const clickable = el.closest('button, a, [role="button"], [onclick]') || el;
                       const rect = clickable.getBoundingClientRect();
                       const area = rect.width * rect.height;
@@ -168,12 +168,12 @@ jobs:
                     await page.mouse.move(boxInfo.x, boxInfo.y);
                     await page.mouse.click(boxInfo.x, boxInfo.y);
                   } catch (e) {}
-                  console.log('[SERVER]: Clicked PRIME ENGLISH ->', boxInfo.text, `(${Math.round(boxInfo.x)}, ${Math.round(boxInfo.y)})`);
+                  console.log('[SERVER]: Clicked FANCODE ->', boxInfo.text, `(${Math.round(boxInfo.x)}, ${Math.round(boxInfo.y)})`);
                   return true;
                 }
               }
 
-              console.log('[SERVER]: PRIME ENGLISH button NOT found yet.');
+              console.log('[SERVER]: FANCODE button NOT found yet.');
               return false;
             }
 
@@ -220,8 +220,8 @@ jobs:
               let maxCurrentTime = -1;
               let maxReadyState = 0;
 
-              if (!primeActiveConfirmed) {
-                await clickPrimeEnglishServer();
+              if (!fancodeActiveConfirmed) {
+                await clickFancodeServer();
                 await new Promise((r) => setTimeout(r, 1500));
               }
 
@@ -329,7 +329,7 @@ jobs:
                 } else {
                   stuckTicks = 0;
                   lastProgressTime = maxCurrentTime;
-                  primeActiveConfirmed = true;
+                  fancodeActiveConfirmed = true;
                 }
 
                 if (stuckTicks === 1) {
@@ -353,7 +353,7 @@ jobs:
                   console.log('[WATCHDOG]: Live video still lagging, reloading page...');
                   stuckTicks = 0;
                   lastProgressTime = -1;
-                  primeActiveConfirmed = false;
+                  fancodeActiveConfirmed = false;
                   await loadMatchPage();
                 }
               }
