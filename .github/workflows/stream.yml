@@ -428,7 +428,7 @@ jobs:
               [main_a][amb_tex]amix=inputs=2:weights='1 0.16':duration=shortest:dropout_transition=3,asetpts=PTS-STARTPTS[a]" \
               -map "[v]" -map "[a]" \
               -vsync cfr \
-              -c:v libx264 -preset ultrafast -tune zerolatency -pix_fmt yuv420p -g 36 -keyint_min 36 -b:v 950k -maxrate 1100k -bufsize 1900k \
+              -c:v libx264 -preset ultrafast -tune zerolatency -pix_fmt yuv420p -g 36 -keyint_min 36 -b:v 1300k -maxrate 1500k -bufsize 2300k \
               -max_muxing_queue_size 4096 \
               -c:a aac -b:a 112k -ar 44100 -ac 2 \
               -user_agent "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36" \
