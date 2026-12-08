@@ -424,15 +424,15 @@ jobs:
               [bg][bot_split]overlay=0:615:shortest=1[with_bot];\
               [with_bot][top_tilted]overlay=0:0:shortest=1,\
               noise=alls=2:allf=t,\
-              drawbox=x=210:y=110:w=3:h=3:color='white@0.025+0.025*sin(t*1.2+0.0)':t=fill,\
-              drawbox=x=640:y=110:w=3:h=3:color='white@0.025+0.025*sin(t*1.2+0.7)':t=fill,\
-              drawbox=x=1070:y=110:w=3:h=3:color='white@0.025+0.025*sin(t*1.2+1.4)':t=fill,\
-              drawbox=x=210:y=310:w=3:h=3:color='white@0.025+0.025*sin(t*1.2+2.1)':t=fill,\
-              drawbox=x=640:y=310:w=3:h=3:color='white@0.025+0.025*sin(t*1.2+2.8)':t=fill,\
-              drawbox=x=1070:y=310:w=3:h=3:color='white@0.025+0.025*sin(t*1.2+3.5)':t=fill,\
-              drawbox=x=210:y=510:w=3:h=3:color='white@0.025+0.025*sin(t*1.2+4.2)':t=fill,\
-              drawbox=x=640:y=510:w=3:h=3:color='white@0.025+0.025*sin(t*1.2+4.9)':t=fill,\
-              drawbox=x=1070:y=510:w=3:h=3:color='white@0.025+0.025*sin(t*1.2+5.6)':t=fill,\
+              drawbox=x=210:y=110:w=3:h=3:color=white@0.04:t=fill,\
+              drawbox=x=640:y=110:w=3:h=3:color=white@0.04:t=fill,\
+              drawbox=x=1070:y=110:w=3:h=3:color=white@0.04:t=fill,\
+              drawbox=x=210:y=310:w=3:h=3:color=white@0.04:t=fill,\
+              drawbox=x=640:y=310:w=3:h=3:color=white@0.04:t=fill,\
+              drawbox=x=1070:y=310:w=3:h=3:color=white@0.04:t=fill,\
+              drawbox=x=210:y=510:w=3:h=3:color=white@0.04:t=fill,\
+              drawbox=x=640:y=510:w=3:h=3:color=white@0.04:t=fill,\
+              drawbox=x=1070:y=510:w=3:h=3:color=white@0.04:t=fill,\
               drawbox=x=0:y=0:w=1280:h=4:color=white@0.22:t=fill,\
               drawbox=x=0:y=716:w=1280:h=4:color=white@0.22:t=fill,\
               drawbox=x=0:y=0:w=4:h=720:color=white@0.22:t=fill,\
@@ -458,7 +458,7 @@ jobs:
               aresample=44100:async=1000:min_comp=0.01:first_pts=0,asetpts=PTS-STARTPTS[main_a];\
               [main_a][bg_soft]amix=inputs=2:weights='1 0.035':duration=shortest:dropout_transition=3,asetpts=PTS-STARTPTS[a]" \
               -map "[v]" -map "[a]" \
-              -vsync cfr \
+              -fps_mode cfr \
               -threads 2 \
               -c:v libx264 -preset ultrafast -tune zerolatency -pix_fmt yuv420p -g 36 -keyint_min 36 -b:v 880k -maxrate 1000k -bufsize 1750k \
               -max_muxing_queue_size 4096 \
