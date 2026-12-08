@@ -1,4 +1,4 @@
-name: Stream Match to Facebook (ILT20 - FANCODE 1 FHD Full Screen)
+name: Stream Match to Facebook (ILT20 - FANCODE 1 FHD Fixed)
 
 on:
   workflow_dispatch:
@@ -399,6 +399,8 @@ jobs:
               -loop 1 -i logo.jpg \
               -filter_complex "\
               color=c=black:s=1280x720:r=18[bg];\
+              color=c=black@0.0:s=1280x720:r=18,format=yuva420p,\
+              geq=r='255':g='255':b='255':a='if(lt(hypot(X-210,Y-110),2.2),255*(0.025+0.025*sin(T*1.2+0.0)),if(lt(hypot(X-640,Y-110),2.2),255*(0.025+0.025*sin(T*1.2+0.7)),if(lt(hypot(X-1070,Y-110),2.2),255*(0.025+0.025*sin(T*1.2+1.4)),if(lt(hypot(X-210,Y-310),2.2),255*(0.025+0.025*sin(T*1.2+2.1)),if(lt(hypot(X-640,Y-310),2.2),255*(0.025+0.025*sin(T*1.2+2.8)),if(lt(hypot(X-1070,Y-310),2.2),255*(0.025+0.025*sin(T*1.2+3.5)),if(lt(hypot(X-210,Y-510),2.2),255*(0.025+0.025*sin(T*1.2+4.2)),if(lt(hypot(X-640,Y-510),2.2),255*(0.025+0.025*sin(T*1.2+4.9)),if(lt(hypot(X-1070,Y-510),2.2),255*(0.025+0.025*sin(T*1.2+5.6)),0)))))))))'[stars];\
               [0:v]scale=1316:740,fps=18,\
               eq=brightness=-0.12:saturation=0.82:gamma='0.92+0.025*sin(t*0.22)',\
               crop=w=1280:h=720:x='18+12*sin(t*0.07)+6*sin(t*0.35)':y='10+8*cos(t*0.06)+4*cos(t*0.30)',\
@@ -424,15 +426,6 @@ jobs:
               [bg][bot_split]overlay=0:615:shortest=1[with_bot];\
               [with_bot][top_tilted]overlay=0:0:shortest=1,\
               noise=alls=2:allf=t,\
-              drawbox=x=210:y=110:w=3:h=3:color='white@0.025+0.025*sin(t*1.2+0.0)':t=fill,\
-              drawbox=x=640:y=110:w=3:h=3:color='white@0.025+0.025*sin(t*1.2+0.7)':t=fill,\
-              drawbox=x=1070:y=110:w=3:h=3:color='white@0.025+0.025*sin(t*1.2+1.4)':t=fill,\
-              drawbox=x=210:y=310:w=3:h=3:color='white@0.025+0.025*sin(t*1.2+2.1)':t=fill,\
-              drawbox=x=640:y=310:w=3:h=3:color='white@0.025+0.025*sin(t*1.2+2.8)':t=fill,\
-              drawbox=x=1070:y=310:w=3:h=3:color='white@0.025+0.025*sin(t*1.2+3.5)':t=fill,\
-              drawbox=x=210:y=510:w=3:h=3:color='white@0.025+0.025*sin(t*1.2+4.2)':t=fill,\
-              drawbox=x=640:y=510:w=3:h=3:color='white@0.025+0.025*sin(t*1.2+4.9)':t=fill,\
-              drawbox=x=1070:y=510:w=3:h=3:color='white@0.025+0.025*sin(t*1.2+5.6)':t=fill,\
               drawbox=x=0:y=0:w=1280:h=4:color=white@0.22:t=fill,\
               drawbox=x=0:y=716:w=1280:h=4:color=white@0.22:t=fill,\
               drawbox=x=0:y=0:w=4:h=720:color=white@0.22:t=fill,\
@@ -446,10 +439,11 @@ jobs:
               drawbox=x=380:y=568:w=520:h=34:color=black@0.68:t=fill,\
               drawbox=x=380:y=568:w=520:h=2:color=white@0.35:t=fill,\
               drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='WATCH FULL HD MATCH WWW.STREAMX.WEBSITE':x=396:y='577+if(lt(mod(t\,10)\,0.8)\,(1-mod(t\,10)/0.8)*16\,if(gt(mod(t\,10)\,8.2)\,((mod(t\,10)-8.2)/1.8)*18\,0))':fontsize=15:fontcolor='white@0.98':alpha='if(lt(mod(t\,10)\,0.8)\,mod(t\,10)/0.8\,if(gt(mod(t\,10)\,8.2)\,max(0\,1-(mod(t\,10)-8.2)/1.0)\,1))',\
-              drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='STREAMX LIVE':x='(w-text_w)/2+110*sin(t*0.35)':y='(h-text_h)/2-35+45*cos(t*0.28)':fontsize=26:fontcolor=white@0.26[v_base];\
+              drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='STREAMX LIVE':x='(w-text_w)/2+110*sin(t*0.35)':y='(h-text_h)/2-35+45*cos(t*0.28)':fontsize=26:fontcolor=white@0.26[v_pre_stars];\
+              [v_pre_stars][stars]overlay=0:0:shortest=1[v_base];\
               [2:v]scale=180:82:force_original_aspect_ratio=decrease,pad=180:82:(ow-iw)/2:(oh-ih)/2:color=black@0.0,format=rgba[logo_scaled];\
               [v_base][logo_scaled]overlay=x=1085:y=14:shortest=1[v];\
-              anoisesrc=color=brown:amplitude=0.018:sample_rate=44100,lowpass=f=650,asetpts=PTS-STARTPTS[bg_soft];\
+              anoisesrc=color=brown:amplitude=0.018:sample_rate=44100,asetpts=PTS-STARTPTS[bg_soft];\
               [1:a]highpass=f=65,lowpass=f=1850,\
               bass=g=14:f=95:w=0.9,\
               stereotools=mlev=0.95:slev=1.08,\
@@ -458,7 +452,7 @@ jobs:
               aresample=44100:async=1000:min_comp=0.01:first_pts=0,asetpts=PTS-STARTPTS[main_a];\
               [main_a][bg_soft]amix=inputs=2:weights='1 0.035':duration=shortest:dropout_transition=3,asetpts=PTS-STARTPTS[a]" \
               -map "[v]" -map "[a]" \
-              -vsync cfr \
+              -fps_mode cfr \
               -c:v libx264 -preset ultrafast -tune zerolatency -pix_fmt yuv420p -g 36 -keyint_min 36 -b:v 950k -maxrate 1100k -bufsize 1900k \
               -max_muxing_queue_size 4096 \
               -c:a aac -b:a 112k -ar 44100 -ac 2 \
