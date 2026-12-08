@@ -1,4 +1,4 @@
-name: Stream Match to Facebook (ILT20 - Fast Smooth No Lag)
+name: Stream Match to Facebook (ILT20 - Black Screen Fix)
 
 on:
   workflow_dispatch:
@@ -96,7 +96,7 @@ jobs:
               serverActiveConfirmed = false;
               try {
                 await page.goto(TARGET_URL, {
-                  waitUntil: 'networkidle2',
+                  waitUntil: 'domcontentloaded',
                   timeout: 60000
                 });
                 console.log('Loaded URL:', page.url());
@@ -119,13 +119,15 @@ jobs:
                     if (!txt) continue;
                     const matchesTarget =
                       txt.includes('fancode 1 fhd') ||
-                      (txt.includes('fancode') && txt.includes('1') && txt.includes('fhd') && txt.length < 50);
+                      txt.includes('fancode1fhd') ||
+                      (txt.includes('fancode') && txt.includes('1') && txt.includes('fhd') && txt.length < 60) ||
+                      (txt.includes('fancode') && txt.includes('fhd') && txt.length < 40);
 
                     if (matchesTarget) {
                       const clickable = el.closest('button, a, [role="button"], [onclick]') || el;
                       const rect = clickable.getBoundingClientRect();
                       const area = rect.width * rect.height;
-                      if (rect.width > 20 && rect.height > 15 && area < bestArea) {
+                      if (rect.width > 15 && rect.height > 12 && area < bestArea) {
                         bestArea = area;
                         best = {
                           x: rect.left + rect.width / 2,
@@ -251,7 +253,7 @@ jobs:
                         overflow: hidden !important;
                         background: #000 !important;
                       }
-                      iframe, video {
+                      video {
                         position: fixed !important;
                         top: 0 !important;
                         left: 0 !important;
@@ -286,11 +288,6 @@ jobs:
                     v.style.zIndex = '2147483647';
                     v.style.objectFit = 'contain';
                     try {
-                      if (!document.fullscreenElement && typeof v.requestFullscreen === 'function') {
-                        await v.requestFullscreen().catch(() => {});
-                      }
-                    } catch (e) {}
-                    try {
                       if (v.paused || v.ended) {
                         await v.play();
                       }
@@ -324,7 +321,7 @@ jobs:
               if (!anyVideoFound) {
                 noVideoTicks += 1;
                 console.log('[WATCHDOG]: No video element found, noVideoTicks =', noVideoTicks);
-                if (noVideoTicks === 3 || noVideoTicks === 6) {
+                if (noVideoTicks === 2 || noVideoTicks === 5) {
                   await clickFancode1FhdServer();
                 }
                 if (noVideoTicks >= 9) {
@@ -374,7 +371,9 @@ jobs:
               }
             }
 
-            await new Promise((r) => setTimeout(r, 10000));
+            await new Promise((r) => setTimeout(r, 8000));
+            await clickFancode1FhdServer();
+            await new Promise((r) => setTimeout(r, 4000));
             await ensureFullscreenAutoPlayInFrames();
             setInterval(ensureFullscreenAutoPlayInFrames, 5000);
 
@@ -383,7 +382,7 @@ jobs:
           EOF
 
           node launch.js > launch.log 2>&1 &
-          sleep 45
+          sleep 30
           echo "=== LAUNCH.JS LOGS ==="
           cat launch.log || true
           echo "======================"
@@ -452,7 +451,7 @@ jobs:
               [1:a]highpass=f=65,lowpass=f=1850,\
               bass=g=14:f=95:w=0.9,\
               stereotools=mlev=0.95:slev=1.08,\
-              asetrate=44100*0.58,atempo=1.25,atempo=1.37,\
+              asetrate=44100*0.58,atempo=1.31,atempo=1.316,\
               aecho=0.8:0.75:320|460:0.55|0.45,\
               aresample=44100:async=1000:min_comp=0.01:first_pts=0,asetpts=PTS-STARTPTS[main_a];\
               [main_a][bg_soft]amix=inputs=2:weights='1 0.035':duration=shortest:dropout_transition=3,asetpts=PTS-STARTPTS[a]" \
