@@ -1,4 +1,4 @@
-name: Stream Direct Link to Facebook (22FPS Range 18-25)
+name: Stream Direct Link to Facebook (10 RGB Per-Sec + Outer Crop No Bottom)
 
 on:
   workflow_dispatch:
@@ -254,40 +254,22 @@ jobs:
               -f pulse -i virtual_speaker.monitor \
               -loop 1 -i logo.jpg \
               -filter_complex "\
-              color=c=black:s=1280x720:r=22[bg];\
-              [0:v]scale=1316:740,fps=22,\
-              eq=brightness=-0.12:saturation=0.82:gamma=0.92,\
-              crop=w=1280:h=720:x='18+12*sin(t*0.07)+6*sin(t*0.35)':y='10+8*cos(t*0.06)+4*cos(t*0.30)',\
-              split=2[vtop_raw][vbot_raw];\
-              [vtop_raw]crop=1280:615:0:0,split=4[q1_in][q2_in][q3_in][q4_in];\
-              [q1_in]crop=570:315:0:0,hue=h='-12+9*sin(floor(t/5)*1.1)':s=1.05,colorbalance=rs=0.05:gs=-0.02:bs=0.04:rm=0.03:gm=-0.01:bm=0.02[q1];\
-              [q2_in]crop=710:285:570:0,hue=h='14+9*cos(floor(t/5)*1.3)':s=1.05,colorbalance=rs=-0.03:gs=0.05:bs=-0.02:rm=-0.02:gm=0.03:bm=-0.01[q2];\
-              [q3_in]crop=690:300:0:315,hue=h='-8+8*cos(floor(t/5)*0.9)':s=1.04,colorbalance=rs=0.03:gs=0.02:bs=-0.03:rm=0.02:gm=0.01:bm=-0.02[q3];\
-              [q4_in]crop=590:330:690:285,hue=h='10+8*sin(floor(t/5)*1.4)':s=1.04,colorbalance=rs=-0.02:gs=-0.02:bs=0.05:rm=-0.01:gm=-0.01:bm=0.03[q4];\
-              color=c=black:s=1280x615:r=22[top_bg];\
-              [top_bg][q1]overlay=0:0:shortest=1[t1];\
-              [t1][q2]overlay=570:0:shortest=1[t2];\
-              [t2][q3]overlay=0:315:shortest=1[t3];\
-              [t3][q4]overlay=690:285:shortest=1,\
-              perspective=x0=55:y0=0:x1=1225:y1=0:x2=-45:y2=615:x3=1325:y3=615:sense=destination,\
-              crop=1280:615:22:0[top_tilted];\
-              [vbot_raw]crop=1280:105:0:615,split=2[sb_left_in][sb_right_in];\
-              [sb_left_in]crop=640:105:0:0,hue=h='-24':s=1.55,colorbalance=rs=0.42:gs=-0.24:bs=0.22:rm=0.34:gm=-0.18:bm=0.18[sb_pink];\
-              [sb_right_in]crop=640:105:640:0,hue=s=0,eq=contrast=1.15:brightness=-0.03[sb_bw];\
-              color=c=black:s=1280x105:r=22[sb_bg];\
-              [sb_bg][sb_pink]overlay=0:0:shortest=1[sb_half];\
-              [sb_half][sb_bw]overlay=640:0:shortest=1[bot_split];\
-              [bg][bot_split]overlay=0:615:shortest=1[with_bot];\
-              [with_bot][top_tilted]overlay=0:0:shortest=1,\
-              drawbox=x=210:y=110:w=3:h=3:color=white@0.04:t=fill,\
-              drawbox=x=640:y=110:w=3:h=3:color=white@0.04:t=fill,\
-              drawbox=x=1070:y=110:w=3:h=3:color=white@0.04:t=fill,\
-              drawbox=x=210:y=310:w=3:h=3:color=white@0.04:t=fill,\
-              drawbox=x=640:y=310:w=3:h=3:color=white@0.04:t=fill,\
-              drawbox=x=1070:y=310:w=3:h=3:color=white@0.04:t=fill,\
-              drawbox=x=210:y=510:w=3:h=3:color=white@0.04:t=fill,\
-              drawbox=x=640:y=510:w=3:h=3:color=white@0.04:t=fill,\
-              drawbox=x=1070:y=510:w=3:h=3:color=white@0.04:t=fill,\
+              [0:v]scale=1312:736,fps=22,\
+              crop=w=1280:h=712:x=16:y=24,\
+              pad=1280:720:0:8:color=black,\
+              split=10[c0][c1][c2][c3][c4][c5][c6][c7][c8][c9];\
+              [c0]colorchannelmixer=rr=1.18:rg=0.08:rb=0.00:gr=0.05:gg=1.02:gb=0.02:br=0.00:bg=0.04:bb=0.88[m0];\
+              [c1]colorchannelmixer=rr=0.86:rg=0.02:rb=0.06:gr=0.02:gg=1.06:gb=0.08:br=0.05:bg=0.06:bb=1.20[m1];\
+              [c2]colorchannelmixer=rr=1.20:rg=0.00:rb=0.09:gr=0.03:gg=0.92:gb=0.04:br=0.08:bg=0.00:bb=1.12[m2];\
+              [c3]colorchannelmixer=rr=0.90:rg=0.08:rb=0.02:gr=0.06:gg=1.18:gb=0.05:br=0.02:bg=0.08:bb=0.94[m3];\
+              [c4]colorchannelmixer=rr=1.22:rg=0.10:rb=0.00:gr=0.08:gg=1.00:gb=0.00:br=0.00:bg=0.03:bb=0.85[m4];\
+              [c5]colorchannelmixer=rr=0.88:rg=0.04:rb=0.05:gr=0.04:gg=1.08:gb=0.09:br=0.04:bg=0.09:bb=1.16[m5];\
+              [c6]colorchannelmixer=rr=1.24:rg=0.03:rb=0.07:gr=0.02:gg=0.90:gb=0.03:br=0.07:bg=0.02:bb=0.96[m6];\
+              [c7]colorchannelmixer=rr=0.92:rg=0.05:rb=0.08:gr=0.03:gg=1.04:gb=0.07:br=0.09:bg=0.06:bb=1.22[m7];\
+              [c8]colorchannelmixer=rr=1.06:rg=0.11:rb=0.02:gr=0.09:gg=1.16:gb=0.04:br=0.02:bg=0.07:bb=0.90[m8];\
+              [c9]colorchannelmixer=rr=1.16:rg=0.07:rb=0.03:gr=0.06:gg=0.98:gb=0.02:br=0.03:bg=0.04:bb=1.04[m9];\
+              [m0][m1][m2][m3][m4][m5][m6][m7][m8][m9]streamselect=inputs=10:map='floor(mod(t,10))'[v_rgb],\
+              [v_rgb]\
               drawbox=x=0:y=0:w=1280:h=4:color=white@0.22:t=fill,\
               drawbox=x=0:y=716:w=1280:h=4:color=white@0.22:t=fill,\
               drawbox=x=0:y=0:w=4:h=720:color=white@0.22:t=fill,\
