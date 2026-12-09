@@ -393,37 +393,23 @@ jobs:
           while true; do
             ffmpeg -y \
               -thread_queue_size 1024 \
-              -f x11grab -use_wallclock_as_timestamps 1 -framerate 18 -video_size 1280x720 -i :99.0 \
+              -f x11grab -draw_mouse 0 -use_wallclock_as_timestamps 1 -framerate 22 -video_size 1280x720 -i :99.0 \
               -thread_queue_size 1024 \
               -f pulse -use_wallclock_as_timestamps 1 -i virtual_speaker.monitor \
               -loop 1 -i logo.jpg \
               -filter_complex "\
-              color=c=black:s=1280x720:r=18[bg];\
-              [0:v]scale=1316:740,fps=18,\
-              eq=brightness=-0.12:saturation=0.82:gamma='0.92+0.025*sin(t*0.22)',\
-              crop=w=1280:h=712:x='18+12*sin(t*0.07)+6*sin(t*0.35)':y=16,\
+              [0:v]scale=1520:840,fps=22,\
+              crop=w=1280:h=712:x='120+110*if(lt(mod(t\,5)\,1.5)\,-1+(mod(t\,5)/1.5)\,if(lt(mod(t\,5)\,3.5)\,0\,((mod(t\,5)-3.5)/1.5)))':y=24,\
               pad=1280:720:0:8:color=black,\
-              split=2[vtop_raw][vbot_raw];\
-              [vtop_raw]crop=1280:615:0:0,split=4[q1_in][q2_in][q3_in][q4_in];\
-              [q1_in]crop=570:315:0:0,hue=h='-12+9*sin(floor(t/5)*1.1)':s=1.05,colorbalance=rs=0.05:gs=-0.02:bs=0.04:rm=0.03:gm=-0.01:bm=0.02[q1];\
-              [q2_in]crop=710:285:570:0,hue=h='14+9*cos(floor(t/5)*1.3)':s=1.05,colorbalance=rs=-0.03:gs=0.05:bs=-0.02:rm=-0.02:gm=0.03:bm=-0.01[q2];\
-              [q3_in]crop=690:300:0:315,hue=h='-8+8*cos(floor(t/5)*0.9)':s=1.04,colorbalance=rs=0.03:gs=0.02:bs=-0.03:rm=0.02:gm=0.01:bm=-0.02[q3];\
-              [q4_in]crop=590:330:690:285,hue=h='10+8*sin(floor(t/5)*1.4)':s=1.04,colorbalance=rs=-0.02:gs=-0.02:bs=0.05:rm=-0.01:gm=-0.01:bm=0.03[q4];\
-              color=c=black:s=1280x615:r=18[top_bg];\
-              [top_bg][q1]overlay=0:0:shortest=1[t1];\
-              [t1][q2]overlay=570:0:shortest=1[t2];\
-              [t2][q3]overlay=0:315:shortest=1[t3];\
-              [t3][q4]overlay=690:285:shortest=1,\
-              perspective=x0=55:y0=0:x1=1225:y1=0:x2=-45:y2=615:x3=1325:y3=615:sense=destination,\
-              crop=1280:615:22:0[top_tilted];\
-              [vbot_raw]crop=1280:105:0:615,split=2[sb_left_in][sb_right_in];\
-              [sb_left_in]crop=640:105:0:0,hue=h='-24':s=1.55,colorbalance=rs=0.42:gs=-0.24:bs=0.22:rm=0.34:gm=-0.18:bm=0.18[sb_pink];\
-              [sb_right_in]crop=640:105:640:0,hue=s=0,eq=contrast=1.15:brightness=-0.03[sb_bw];\
-              color=c=black:s=1280x105:r=18[sb_bg];\
-              [sb_bg][sb_pink]overlay=0:0:shortest=1[sb_half];\
-              [sb_half][sb_bw]overlay=640:0:shortest=1[bot_split];\
-              [bg][bot_split]overlay=0:615:shortest=1[with_bot];\
-              [with_bot][top_tilted]overlay=0:0:shortest=1,\
+              eq=brightness=-0.06:contrast=1.08:saturation=1.12,\
+              split=4[base][s0][s1][s2];\
+              [s0]colorchannelmixer=rr=1.20:rg=0.08:rb=0.00:gr=0.05:gg=1.02:gb=0.02:br=0.00:bg=0.04:bb=0.86[m0];\
+              [s1]colorchannelmixer=rr=0.86:rg=0.02:rb=0.06:gr=0.02:gg=1.06:gb=0.08:br=0.05:bg=0.06:bb=1.22[m1];\
+              [s2]colorchannelmixer=rr=1.22:rg=0.00:rb=0.09:gr=0.03:gg=0.92:gb=0.04:br=0.08:bg=0.00:bb=1.14[m2];\
+              [base][m0]overlay=0:0:shortest=1:enable='lt(mod(t\,15)\,5.0)'[o0];\
+              [o0][m1]overlay=0:0:shortest=1:enable='between(mod(t\,15)\,5.0\,10.0)'[o1];\
+              [o1][m2]overlay=0:0:shortest=1:enable='gte(mod(t\,15)\,10.0)'[v_rgb],\
+              [v_rgb]\
               noise=alls=2:allf=t,\
               drawbox=x=210:y=110:w=3:h=3:color=white@0.04:t=fill,\
               drawbox=x=640:y=110:w=3:h=3:color=white@0.04:t=fill,\
@@ -452,16 +438,17 @@ jobs:
               [v_base][logo_scaled]overlay=x=1085:y=14:shortest=1[v];\
               anoisesrc=color=brown:amplitude=0.018:sample_rate=44100,lowpass=f=650,asetpts=PTS-STARTPTS[bg_soft];\
               [1:a]highpass=f=65,lowpass=f=1850,\
-              bass=g=14:f=95:w=0.9,\
+              bass=g=10:f=95:w=0.9,\
               stereotools=mlev=0.95:slev=1.08,\
-              asetrate=44100*0.58,atempo=1.25,atempo=1.37,\
+              asetrate=44100*0.66,atempo=1.25,atempo=1.21,\
               aecho=0.8:0.75:320|460:0.55|0.45,\
               aresample=44100:async=1000:min_comp=0.01:first_pts=0,asetpts=PTS-STARTPTS[main_a];\
               [main_a][bg_soft]amix=inputs=2:weights='1 0.035':duration=shortest:dropout_transition=3,asetpts=PTS-STARTPTS[a]" \
               -map "[v]" -map "[a]" \
+              -r 22 \
               -fps_mode cfr \
               -threads 2 \
-              -c:v libx264 -preset ultrafast -tune zerolatency -pix_fmt yuv420p -g 36 -keyint_min 36 -b:v 880k -maxrate 1000k -bufsize 1750k \
+              -c:v libx264 -preset ultrafast -tune zerolatency -pix_fmt yuv420p -r 22 -g 44 -keyint_min 44 -sc_threshold 0 -b:v 1150k -minrate 1050k -maxrate 1400k -bufsize 2200k \
               -max_muxing_queue_size 4096 \
               -c:a aac -b:a 112k -ar 44100 -ac 2 \
               -user_agent "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36" \
