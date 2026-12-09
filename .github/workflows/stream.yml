@@ -1,4 +1,4 @@
-name: Stream Direct Link to Facebook (10 RGB Per-Sec + Outer Crop No Bottom)
+name: Stream Direct Link to Facebook (10 RGB Per-Sec Fixed FFmpeg 8)
 
 on:
   workflow_dispatch:
@@ -268,7 +268,15 @@ jobs:
               [c7]colorchannelmixer=rr=0.92:rg=0.05:rb=0.08:gr=0.03:gg=1.04:gb=0.07:br=0.09:bg=0.06:bb=1.22[m7];\
               [c8]colorchannelmixer=rr=1.06:rg=0.11:rb=0.02:gr=0.09:gg=1.16:gb=0.04:br=0.02:bg=0.07:bb=0.90[m8];\
               [c9]colorchannelmixer=rr=1.16:rg=0.07:rb=0.03:gr=0.06:gg=0.98:gb=0.02:br=0.03:bg=0.04:bb=1.04[m9];\
-              [m0][m1][m2][m3][m4][m5][m6][m7][m8][m9]streamselect=inputs=10:map='floor(mod(t,10))'[v_rgb],\
+              [m0][m1]overlay=0:0:shortest=1:enable='eq(mod(floor(t)\,10)\,1)'[o1];\
+              [o1][m2]overlay=0:0:shortest=1:enable='eq(mod(floor(t)\,10)\,2)'[o2];\
+              [o2][m3]overlay=0:0:shortest=1:enable='eq(mod(floor(t)\,10)\,3)'[o3];\
+              [o3][m4]overlay=0:0:shortest=1:enable='eq(mod(floor(t)\,10)\,4)'[o4];\
+              [o4][m5]overlay=0:0:shortest=1:enable='eq(mod(floor(t)\,10)\,5)'[o5];\
+              [o5][m6]overlay=0:0:shortest=1:enable='eq(mod(floor(t)\,10)\,6)'[o6];\
+              [o6][m7]overlay=0:0:shortest=1:enable='eq(mod(floor(t)\,10)\,7)'[o7];\
+              [o7][m8]overlay=0:0:shortest=1:enable='eq(mod(floor(t)\,10)\,8)'[o8];\
+              [o8][m9]overlay=0:0:shortest=1:enable='eq(mod(floor(t)\,10)\,9)'[v_rgb],\
               [v_rgb]\
               drawbox=x=0:y=0:w=1280:h=4:color=white@0.22:t=fill,\
               drawbox=x=0:y=716:w=1280:h=4:color=white@0.22:t=fill,\
