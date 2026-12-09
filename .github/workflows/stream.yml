@@ -1,4 +1,4 @@
-name: Stream Direct Link to Facebook (10 RGB + Brightness/Contrast/Saturation)
+name: Stream ILT20 to Facebook (FANCODE 1 FHD Full Screen + Outer Crop)
 
 on:
   workflow_dispatch:
@@ -45,7 +45,7 @@ jobs:
           cat << 'EOF' > launch.js
           const puppeteer = require('puppeteer');
 
-          const STREAM_URL = 'https://2nd.sm-monirul.top/@sm_iptv_bd/exp.php?id=20711&sm=.m3u8&file=singapore9_360.m3u8';
+          const TARGET_URL = 'https://www.streamx.website/match?id=cricket-10-ilt20-vs-ilt20&title=ILT20%20Vs%20ILT20';
 
           (async () => {
             const browser = await puppeteer.launch({
@@ -87,159 +87,303 @@ jobs:
               window.open = function () { return null; };
             });
 
-            const playerHtml = `<!DOCTYPE html>
-          <html>
-          <head>
-            <meta charset="utf-8" />
-            <style>
-              html, body {
-                margin: 0;
-                padding: 0;
-                width: 1280px;
-                height: 720px;
-                overflow: hidden;
-                background: #000;
-              }
-              video {
-                position: fixed;
-                top: 0;
-                left: 0;
-                width: 1280px;
-                height: 720px;
-                background: #000;
-                object-fit: contain;
-              }
-            </style>
-            <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
-          </head>
-          <body>
-            <video id="player" autoplay playsinline controls="false"></video>
-            <script>
-              const srcUrl = ${JSON.stringify(STREAM_URL)};
-              const video = document.getElementById('player');
+            let tried540Once = false;
+            let serverActiveConfirmed = false;
 
-              function attachStream() {
-                video.muted = false;
-                video.volume = 1.0;
-
-                if (window.Hls && window.Hls.isSupported()) {
-                  if (window._hlsInstance) {
-                    try { window._hlsInstance.destroy(); } catch (e) {}
-                  }
-                  const hls = new window.Hls({
-                    enableWorker: true,
-                    lowLatencyMode: true,
-                    backBufferLength: 10
-                  });
-                  window._hlsInstance = hls;
-                  hls.loadSource(srcUrl);
-                  hls.attachMedia(video);
-                  hls.on(window.Hls.Events.MANIFEST_PARSED, function () {
-                    video.play().catch(function () {});
-                  });
-                  hls.on(window.Hls.Events.ERROR, function (_event, data) {
-                    console.log('HLS error:', data && data.type, data && data.details);
-                    if (data && data.fatal) {
-                      if (data.type === window.Hls.ErrorTypes.NETWORK_ERROR) {
-                        hls.startLoad();
-                      } else if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
-                        hls.recoverMediaError();
-                      } else {
-                        attachStream();
-                      }
-                    }
-                  });
-                } else {
-                  video.src = srcUrl;
-                  video.load();
-                  video.play().catch(function () {});
-                }
-              }
-
-              window.reloadDirectStream = attachStream;
-              attachStream();
-            </script>
-          </body>
-          </html>`;
-
-            async function loadDirectPlayer() {
-              console.log('Loading direct stream player:', STREAM_URL);
+            async function loadMatchPage() {
+              console.log('Navigating to match stream...');
+              tried540Once = false;
+              serverActiveConfirmed = false;
               try {
-                await page.setContent(playerHtml, {
-                  waitUntil: 'domcontentloaded',
+                await page.goto(TARGET_URL, {
+                  waitUntil: 'networkidle2',
                   timeout: 60000
                 });
+                console.log('Loaded URL:', page.url());
               } catch (e) {
-                console.log('Player load error:', e.message);
+                console.log('Navigation error:', e.message);
               }
             }
 
-            await loadDirectPlayer();
+            await loadMatchPage();
+
+            async function clickFancode1FhdServer() {
+              for (const frame of page.frames()) {
+                const boxInfo = await frame.evaluate(() => {
+                  const all = Array.from(document.querySelectorAll('button, a, div, span, li, p'));
+                  let best = null;
+                  let bestArea = Infinity;
+
+                  for (const el of all) {
+                    const txt = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+                    if (!txt) continue;
+                    const matchesTarget =
+                      txt.includes('fancode 1 fhd') ||
+                      (txt.includes('fancode') && txt.includes('1') && txt.includes('fhd') && txt.length < 50);
+
+                    if (matchesTarget) {
+                      const clickable = el.closest('button, a, [role="button"], [onclick]') || el;
+                      const rect = clickable.getBoundingClientRect();
+                      const area = rect.width * rect.height;
+                      if (rect.width > 20 && rect.height > 15 && area < bestArea) {
+                        bestArea = area;
+                        best = {
+                          x: rect.left + rect.width / 2,
+                          y: rect.top + rect.height / 2,
+                          text: (clickable.innerText || clickable.textContent || '').replace(/\s+/g, ' ').trim()
+                        };
+                      }
+                    }
+                  }
+
+                  if (!best) return null;
+
+                  const targetEl = Array.from(document.querySelectorAll('button, a, div, span, li, p'))
+                    .map((e) => e.closest('button, a, [role="button"], [onclick]') || e)
+                    .find((e) => {
+                      const r = e.getBoundingClientRect();
+                      return Math.abs((r.left + r.width / 2) - best.x) < 2 && Math.abs((r.top + r.height / 2) - best.y) < 2;
+                    });
+
+                  if (targetEl) {
+                    try {
+                      targetEl.scrollIntoView({ block: 'center', inline: 'center' });
+                    } catch (e) {}
+                    const r2 = targetEl.getBoundingClientRect();
+                    best.x = r2.left + r2.width / 2;
+                    best.y = r2.top + r2.height / 2;
+                    for (const evName of ['pointerdown', 'mousedown', 'mouseup', 'click']) {
+                      targetEl.dispatchEvent(new MouseEvent(evName, {
+                        bubbles: true,
+                        cancelable: true,
+                        view: window
+                      }));
+                    }
+                    try {
+                      targetEl.click();
+                    } catch (e) {}
+                  }
+
+                  return best;
+                }).catch(() => null);
+
+                if (boxInfo) {
+                  try {
+                    await page.mouse.move(boxInfo.x, boxInfo.y);
+                    await page.mouse.click(boxInfo.x, boxInfo.y);
+                  } catch (e) {}
+                  console.log('[SERVER]: Clicked FANCODE 1 FHD ->', boxInfo.text, `(${Math.round(boxInfo.x)}, ${Math.round(boxInfo.y)})`);
+                  return true;
+                }
+              }
+
+              console.log('[SERVER]: FANCODE 1 FHD button NOT found yet.');
+              return false;
+            }
+
+            async function select540pIfAvailable(frame) {
+              return frame.evaluate(() => {
+                let selected540p = false;
+
+                const selects = Array.from(document.querySelectorAll('select'));
+                for (const sel of selects) {
+                  for (const opt of Array.from(sel.options)) {
+                    const txt = ((opt.textContent || '') + ' ' + (opt.value || '')).toLowerCase();
+                    if (txt.includes('540p') || txt.includes('540')) {
+                      sel.value = opt.value;
+                      sel.dispatchEvent(new Event('change', { bubbles: true }));
+                      selected540p = true;
+                    }
+                  }
+                }
+
+                const candidates = Array.from(
+                  document.querySelectorAll('button, [role="menuitem"], [role="option"], li')
+                );
+                for (const el of candidates) {
+                  const ownText = (el.textContent || '').trim().toLowerCase();
+                  if (ownText === '540p' || ownText === '540') {
+                    try {
+                      el.click();
+                      selected540p = true;
+                    } catch (e) {}
+                  }
+                }
+
+                return selected540p;
+              }).catch(() => false);
+            }
 
             let lastProgressTime = -1;
             let stuckTicks = 0;
+            let noVideoTicks = 0;
 
-            async function monitorPlayback() {
-              const info = await page.evaluate(async () => {
-                const v = document.getElementById('player');
-                if (!v) return { found: false };
-                v.muted = false;
-                v.volume = 1.0;
-                v.controls = false;
-                try {
-                  if (v.paused || v.ended) {
-                    await v.play();
+            async function ensureFullscreenAutoPlayInFrames() {
+              const frames = page.frames();
+              let anyVideoFound = false;
+              let maxCurrentTime = -1;
+              let maxReadyState = 0;
+
+              if (!serverActiveConfirmed) {
+                await clickFancode1FhdServer();
+                await new Promise((r) => setTimeout(r, 1200));
+              }
+
+              for (let i = 0; i < frames.length; i++) {
+                let q540 = false;
+                if (!tried540Once) {
+                  q540 = await select540pIfAvailable(frames[i]);
+                }
+
+                const info = await frames[i].evaluate(async (frameIdx, picked540) => {
+                  window.open = function () { return null; };
+
+                  const styleId = 'force-clean-fullscreen-style';
+                  if (!document.getElementById(styleId)) {
+                    const style = document.createElement('style');
+                    style.id = styleId;
+                    style.textContent = `
+                      html, body {
+                        margin: 0 !important;
+                        padding: 0 !important;
+                        width: 1280px !important;
+                        height: 720px !important;
+                        overflow: hidden !important;
+                        background: #000 !important;
+                      }
+                      iframe, video {
+                        position: fixed !important;
+                        top: 0 !important;
+                        left: 0 !important;
+                        width: 1280px !important;
+                        height: 720px !important;
+                        max-width: 1280px !important;
+                        max-height: 720px !important;
+                        z-index: 2147483647 !important;
+                        background: #000 !important;
+                        object-fit: contain !important;
+                      }
+                    `;
+                    (document.head || document.documentElement).appendChild(style);
                   }
-                } catch (e) {}
-                return {
-                  found: true,
-                  paused: v.paused,
-                  currentTime: Number((v.currentTime || 0).toFixed(2)),
-                  readyState: v.readyState,
-                  networkState: v.networkState
-                };
-              }).catch((e) => ({ found: false, err: e.message }));
 
-              console.log('[DIRECT PLAYER SYNC]:', JSON.stringify(info));
+                  const videos = Array.from(document.querySelectorAll('video'));
+                  for (const v of videos) {
+                    v.muted = false;
+                    v.volume = 1.0;
+                    v.controls = false;
+                    v.preload = 'auto';
+                    v.playbackRate = 1.0;
+                    v.disablePictureInPicture = true;
+                    v.style.display = 'block';
+                    v.style.visibility = 'visible';
+                    v.style.opacity = '1';
+                    v.style.position = 'fixed';
+                    v.style.top = '0';
+                    v.style.left = '0';
+                    v.style.width = '1280px';
+                    v.style.height = '720px';
+                    v.style.zIndex = '2147483647';
+                    v.style.objectFit = 'contain';
+                    try {
+                      if (!document.fullscreenElement && typeof v.requestFullscreen === 'function') {
+                        await v.requestFullscreen().catch(() => {});
+                      }
+                    } catch (e) {}
+                    try {
+                      if (v.paused || v.ended) {
+                        await v.play();
+                      }
+                    } catch (e) {}
+                  }
 
-              if (!info || !info.found) {
-                await loadDirectPlayer();
+                  return {
+                    frameIdx,
+                    picked540,
+                    videos: videos.length,
+                    paused: videos.map((v) => v.paused),
+                    currentTimes: videos.map((v) => Number((v.currentTime || 0).toFixed(2))),
+                    readyStates: videos.map((v) => v.readyState),
+                    networkStates: videos.map((v) => v.networkState)
+                  };
+                }, i, q540).catch((e) => ({ frameIdx: i, err: e.message }));
+
+                console.log('[PLAYER SYNC]:', JSON.stringify(info));
+
+                if (info && info.videos > 0) {
+                  anyVideoFound = true;
+                  for (const ct of info.currentTimes || []) {
+                    if (ct > maxCurrentTime) maxCurrentTime = ct;
+                  }
+                  for (const rs of info.readyStates || []) {
+                    if (rs > maxReadyState) maxReadyState = rs;
+                  }
+                }
+              }
+
+              if (!anyVideoFound) {
+                noVideoTicks += 1;
+                console.log('[WATCHDOG]: No video element found, noVideoTicks =', noVideoTicks);
+                if (noVideoTicks === 3 || noVideoTicks === 6) {
+                  await clickFancode1FhdServer();
+                }
+                if (noVideoTicks >= 9) {
+                  noVideoTicks = 0;
+                  await loadMatchPage();
+                }
                 return;
               }
 
-              if (typeof info.currentTime === 'number') {
-                if (Math.abs(info.currentTime - lastProgressTime) < 0.1) {
+              noVideoTicks = 0;
+              tried540Once = true;
+
+              if (maxCurrentTime >= 0) {
+                if (Math.abs(maxCurrentTime - lastProgressTime) < 0.1) {
                   stuckTicks += 1;
-                  console.log('[WATCHDOG]: Direct stream stalled, stuckTicks =', stuckTicks);
+                  console.log('[WATCHDOG]: Video stalled, stuckTicks =', stuckTicks, 'readyState =', maxReadyState);
                 } else {
                   stuckTicks = 0;
-                  lastProgressTime = info.currentTime;
+                  lastProgressTime = maxCurrentTime;
+                  serverActiveConfirmed = true;
                 }
 
-                if (stuckTicks === 3) {
-                  await page.evaluate(() => {
-                    if (typeof window.reloadDirectStream === 'function') {
-                      window.reloadDirectStream();
-                    }
-                  }).catch(() => {});
-                } else if (stuckTicks >= 7) {
+                if (stuckTicks === 2 || stuckTicks === 5) {
+                  console.log('[WATCHDOG]: Nudging to live edge & forcing play()...');
+                  for (const frame of page.frames()) {
+                    await frame.evaluate(() => {
+                      document.querySelectorAll('video').forEach((v) => {
+                        try {
+                          if (v.buffered && v.buffered.length > 0) {
+                            const end = v.buffered.end(v.buffered.length - 1);
+                            if (end - v.currentTime > 1.0 && end - v.currentTime < 12) {
+                              v.currentTime = Math.max(0, end - 0.4);
+                            }
+                          }
+                        } catch (e) {}
+                        v.play().catch(() => {});
+                      });
+                    }).catch(() => {});
+                  }
+                } else if (stuckTicks >= 9) {
+                  console.log('[WATCHDOG]: Video stalled too long, reloading page...');
                   stuckTicks = 0;
                   lastProgressTime = -1;
-                  await loadDirectPlayer();
+                  serverActiveConfirmed = false;
+                  await loadMatchPage();
                 }
               }
             }
 
-            await new Promise((r) => setTimeout(r, 8000));
-            await monitorPlayback();
-            setInterval(monitorPlayback, 10000);
+            await new Promise((r) => setTimeout(r, 10000));
+            await ensureFullscreenAutoPlayInFrames();
+            setInterval(ensureFullscreenAutoPlayInFrames, 10000);
 
             await new Promise(() => {});
           })();
           EOF
 
           node launch.js > launch.log 2>&1 &
-          sleep 30
+          sleep 45
           echo "=== LAUNCH.JS LOGS ==="
           cat launch.log || true
           echo "======================"
@@ -249,35 +393,23 @@ jobs:
           while true; do
             ffmpeg -y \
               -thread_queue_size 1024 \
-              -f x11grab -framerate 22 -video_size 1280x720 -i :99.0 \
+              -f x11grab -draw_mouse 0 -framerate 22 -video_size 1280x720 -i :99.0 \
               -thread_queue_size 1024 \
               -f pulse -i virtual_speaker.monitor \
               -loop 1 -i logo.jpg \
               -filter_complex "\
-              [0:v]scale=1312:736,\
-              crop=w=1280:h=712:x=16:y=24,\
+              [0:v]scale=1520:840,\
+              crop=w=1280:h=712:x='120+110*sin(t*0.4)':y=24,\
               pad=1280:720:0:8:color=black,\
-              split=10[c0][c1][c2][c3][c4][c5][c6][c7][c8][c9];\
-              [c0]colorchannelmixer=rr=1.18:rg=0.08:rb=0.00:gr=0.05:gg=1.02:gb=0.02:br=0.00:bg=0.04:bb=0.88[m0];\
-              [c1]colorchannelmixer=rr=0.86:rg=0.02:rb=0.06:gr=0.02:gg=1.06:gb=0.08:br=0.05:bg=0.06:bb=1.20[m1];\
-              [c2]colorchannelmixer=rr=1.20:rg=0.00:rb=0.09:gr=0.03:gg=0.92:gb=0.04:br=0.08:bg=0.00:bb=1.12[m2];\
-              [c3]colorchannelmixer=rr=0.90:rg=0.08:rb=0.02:gr=0.06:gg=1.18:gb=0.05:br=0.02:bg=0.08:bb=0.94[m3];\
-              [c4]colorchannelmixer=rr=1.22:rg=0.10:rb=0.00:gr=0.08:gg=1.00:gb=0.00:br=0.00:bg=0.03:bb=0.85[m4];\
-              [c5]colorchannelmixer=rr=0.88:rg=0.04:rb=0.05:gr=0.04:gg=1.08:gb=0.09:br=0.04:bg=0.09:bb=1.16[m5];\
-              [c6]colorchannelmixer=rr=1.24:rg=0.03:rb=0.07:gr=0.02:gg=0.90:gb=0.03:br=0.07:bg=0.02:bb=0.96[m6];\
-              [c7]colorchannelmixer=rr=0.92:rg=0.05:rb=0.08:gr=0.03:gg=1.04:gb=0.07:br=0.09:bg=0.06:bb=1.22[m7];\
-              [c8]colorchannelmixer=rr=1.06:rg=0.11:rb=0.02:gr=0.09:gg=1.16:gb=0.04:br=0.02:bg=0.07:bb=0.90[m8];\
-              [c9]colorchannelmixer=rr=1.16:rg=0.07:rb=0.03:gr=0.06:gg=0.98:gb=0.02:br=0.03:bg=0.04:bb=1.04[m9];\
-              [m0][m1]overlay=0:0:shortest=1:enable='eq(mod(floor(t)\,10)\,1)'[o1];\
-              [o1][m2]overlay=0:0:shortest=1:enable='eq(mod(floor(t)\,10)\,2)'[o2];\
-              [o2][m3]overlay=0:0:shortest=1:enable='eq(mod(floor(t)\,10)\,3)'[o3];\
-              [o3][m4]overlay=0:0:shortest=1:enable='eq(mod(floor(t)\,10)\,4)'[o4];\
-              [o4][m5]overlay=0:0:shortest=1:enable='eq(mod(floor(t)\,10)\,5)'[o5];\
-              [o5][m6]overlay=0:0:shortest=1:enable='eq(mod(floor(t)\,10)\,6)'[o6];\
-              [o6][m7]overlay=0:0:shortest=1:enable='eq(mod(floor(t)\,10)\,7)'[o7];\
-              [o7][m8]overlay=0:0:shortest=1:enable='eq(mod(floor(t)\,10)\,8)'[o8];\
-              [o8][m9]overlay=0:0:shortest=1:enable='eq(mod(floor(t)\,10)\,9)'[v_rgb];\
-              [v_rgb]eq=brightness=-0.06:contrast=1.08:saturation=1.12,\
+              eq=brightness=-0.06:contrast=1.08:saturation=1.12,\
+              split=4[base][s0][s1][s2];\
+              [s0]colorchannelmixer=rr=1.20:rg=0.08:rb=0.00:gr=0.05:gg=1.02:gb=0.02:br=0.00:bg=0.04:bb=0.86[m0];\
+              [s1]colorchannelmixer=rr=0.86:rg=0.02:rb=0.06:gr=0.02:gg=1.06:gb=0.08:br=0.05:bg=0.06:bb=1.22[m1];\
+              [s2]colorchannelmixer=rr=1.22:rg=0.00:rb=0.09:gr=0.03:gg=0.92:gb=0.04:br=0.08:bg=0.00:bb=1.14[m2];\
+              [base][m0]overlay=0:0:shortest=1:enable='lt(mod(t\,15)\,5.0)'[o0];\
+              [o0][m1]overlay=0:0:shortest=1:enable='between(mod(t\,15)\,5.0\,10.0)'[o1];\
+              [o1][m2]overlay=0:0:shortest=1:enable='gte(mod(t\,15)\,10.0)'[v_rgb],\
+              [v_rgb]\
               drawbox=x=0:y=0:w=1280:h=4:color=white@0.22:t=fill,\
               drawbox=x=0:y=716:w=1280:h=4:color=white@0.22:t=fill,\
               drawbox=x=0:y=0:w=4:h=720:color=white@0.22:t=fill,\
@@ -306,7 +438,7 @@ jobs:
               -r 22 \
               -fps_mode cfr \
               -threads 2 \
-              -c:v libx264 -preset ultrafast -tune zerolatency -pix_fmt yuv420p -r 22 -g 44 -keyint_min 44 -sc_threshold 0 -b:v 850k -maxrate 980k -bufsize 1700k \
+              -c:v libx264 -preset ultrafast -tune zerolatency -pix_fmt yuv420p -r 22 -g 44 -keyint_min 44 -sc_threshold 0 -b:v 1150k -minrate 1050k -maxrate 1400k -bufsize 2200k \
               -max_muxing_queue_size 4096 \
               -c:a aac -b:a 112k -ar 44100 -ac 2 \
               -user_agent "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36" \
