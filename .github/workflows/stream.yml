@@ -1,4 +1,4 @@
-name: Stream Direct Link to Facebook (10 RGB Per-Sec Fixed FFmpeg 8)
+name: Stream Direct Link to Facebook (10 RGB + Brightness/Contrast/Saturation)
 
 on:
   workflow_dispatch:
@@ -232,7 +232,7 @@ jobs:
 
             await new Promise((r) => setTimeout(r, 8000));
             await monitorPlayback();
-            setInterval(monitorPlayback, 6000);
+            setInterval(monitorPlayback, 10000);
 
             await new Promise(() => {});
           })();
@@ -254,7 +254,7 @@ jobs:
               -f pulse -i virtual_speaker.monitor \
               -loop 1 -i logo.jpg \
               -filter_complex "\
-              [0:v]scale=1312:736,fps=22,\
+              [0:v]scale=1312:736,\
               crop=w=1280:h=712:x=16:y=24,\
               pad=1280:720:0:8:color=black,\
               split=10[c0][c1][c2][c3][c4][c5][c6][c7][c8][c9];\
@@ -276,8 +276,8 @@ jobs:
               [o5][m6]overlay=0:0:shortest=1:enable='eq(mod(floor(t)\,10)\,6)'[o6];\
               [o6][m7]overlay=0:0:shortest=1:enable='eq(mod(floor(t)\,10)\,7)'[o7];\
               [o7][m8]overlay=0:0:shortest=1:enable='eq(mod(floor(t)\,10)\,8)'[o8];\
-              [o8][m9]overlay=0:0:shortest=1:enable='eq(mod(floor(t)\,10)\,9)'[v_rgb],\
-              [v_rgb]\
+              [o8][m9]overlay=0:0:shortest=1:enable='eq(mod(floor(t)\,10)\,9)'[v_rgb];\
+              [v_rgb]eq=brightness=-0.06:contrast=1.08:saturation=1.12,\
               drawbox=x=0:y=0:w=1280:h=4:color=white@0.22:t=fill,\
               drawbox=x=0:y=716:w=1280:h=4:color=white@0.22:t=fill,\
               drawbox=x=0:y=0:w=4:h=720:color=white@0.22:t=fill,\
@@ -306,7 +306,7 @@ jobs:
               -r 22 \
               -fps_mode cfr \
               -threads 2 \
-              -c:v libx264 -preset ultrafast -tune zerolatency -pix_fmt yuv420p -r 22 -g 44 -keyint_min 44 -sc_threshold 0 -b:v 920k -maxrate 1080k -bufsize 1800k \
+              -c:v libx264 -preset ultrafast -tune zerolatency -pix_fmt yuv420p -r 22 -g 44 -keyint_min 44 -sc_threshold 0 -b:v 850k -maxrate 980k -bufsize 1700k \
               -max_muxing_queue_size 4096 \
               -c:a aac -b:a 112k -ar 44100 -ac 2 \
               -user_agent "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36" \
