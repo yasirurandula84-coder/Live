@@ -1,4 +1,4 @@
-name: Stream Match to Facebook (AUS vs NZ - Steady 24fps + Top Light-Blue RGB)
+name: Stream Match to Facebook (ILT20 - FANCODE 1 FHD Full Screen)
 
 on:
   workflow_dispatch:
@@ -45,7 +45,7 @@ jobs:
           cat << 'EOF' > launch.js
           const puppeteer = require('puppeteer');
 
-          const TARGET_URL = 'https://www.streamx.website/match?id=cricket-23-australia-vs-new-zealand&title=Australia%20Vs%20New%20Zealand';
+          const TARGET_URL = 'https://www.streamx.website/match?id=cricket-11-ilt20-vs-ilt20&title=ILT20%20Vs%20ILT20';
 
           (async () => {
             const browser = await puppeteer.launch({
@@ -107,29 +107,26 @@ jobs:
 
             await loadMatchPage();
 
-            async function clickFancodeServer() {
+            async function clickFancode1FhdServer() {
               for (const frame of page.frames()) {
                 const boxInfo = await frame.evaluate(() => {
                   const all = Array.from(document.querySelectorAll('button, a, div, span, li, p'));
                   let best = null;
-                  let bestScore = -Infinity;
+                  let bestArea = Infinity;
 
                   for (const el of all) {
                     const txt = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
-                    if (!txt || txt.length > 60) continue;
-                    if (!txt.includes('fancode')) continue;
+                    if (!txt) continue;
+                    const matchesTarget =
+                      txt.includes('fancode 1 fhd') ||
+                      (txt.includes('fancode') && txt.includes('1') && txt.includes('fhd') && txt.length < 50);
 
-                    const clickable = el.closest('button, a, [role="button"], [onclick]') || el;
-                    const rect = clickable.getBoundingClientRect();
-                    const area = rect.width * rect.height;
-                    if (rect.width > 20 && rect.height > 15 && area < 120000) {
-                      let score = 100000 - area;
-                      if (txt.includes('fancode 1 fhd')) score += 500000;
-                      else if (txt.includes('fhd')) score += 200000;
-                      else if (txt.includes('1')) score += 100000;
-
-                      if (score > bestScore) {
-                        bestScore = score;
+                    if (matchesTarget) {
+                      const clickable = el.closest('button, a, [role="button"], [onclick]') || el;
+                      const rect = clickable.getBoundingClientRect();
+                      const area = rect.width * rect.height;
+                      if (rect.width > 20 && rect.height > 15 && area < bestArea) {
+                        bestArea = area;
                         best = {
                           x: rect.left + rect.width / 2,
                           y: rect.top + rect.height / 2,
@@ -175,12 +172,12 @@ jobs:
                     await page.mouse.move(boxInfo.x, boxInfo.y);
                     await page.mouse.click(boxInfo.x, boxInfo.y);
                   } catch (e) {}
-                  console.log('[SERVER]: Clicked FANCODE ->', boxInfo.text, `(${Math.round(boxInfo.x)}, ${Math.round(boxInfo.y)})`);
+                  console.log('[SERVER]: Clicked FANCODE 1 FHD ->', boxInfo.text, `(${Math.round(boxInfo.x)}, ${Math.round(boxInfo.y)})`);
                   return true;
                 }
               }
 
-              console.log('[SERVER]: FANCODE button NOT found yet.');
+              console.log('[SERVER]: FANCODE 1 FHD button NOT found yet.');
               return false;
             }
 
@@ -228,7 +225,7 @@ jobs:
               let maxReadyState = 0;
 
               if (!serverActiveConfirmed) {
-                await clickFancodeServer();
+                await clickFancode1FhdServer();
                 await new Promise((r) => setTimeout(r, 1200));
               }
 
@@ -328,7 +325,7 @@ jobs:
                 noVideoTicks += 1;
                 console.log('[WATCHDOG]: No video element found, noVideoTicks =', noVideoTicks);
                 if (noVideoTicks === 3 || noVideoTicks === 6) {
-                  await clickFancodeServer();
+                  await clickFancode1FhdServer();
                 }
                 if (noVideoTicks >= 9) {
                   noVideoTicks = 0;
@@ -386,7 +383,7 @@ jobs:
           EOF
 
           node launch.js > launch.log 2>&1 &
-          sleep 45
+          sleep 30
           echo "=== LAUNCH.JS LOGS ==="
           cat launch.log || true
           echo "======================"
@@ -395,57 +392,34 @@ jobs:
           #!/usr/bin/env bash
           while true; do
             ffmpeg -y \
-              -thread_queue_size 1024 \
-              -f x11grab -draw_mouse 0 -use_wallclock_as_timestamps 1 -framerate 24 -video_size 1280x720 -i :99.0 \
-              -thread_queue_size 1024 \
+              -thread_queue_size 256 \
+              -f x11grab -draw_mouse 0 -use_wallclock_as_timestamps 1 -framerate 15 -video_size 1280x720 -i :99.0 \
+              -thread_queue_size 256 \
               -f pulse -use_wallclock_as_timestamps 1 -i virtual_speaker.monitor \
               -loop 1 -i logo.jpg \
               -filter_complex "\
-              [0:v]scale=1312:736,\
-              crop=w=1280:h=712:x=16:y=24,\
+              [0:v]scale=1300:724,\
+              crop=w=1280:h=712:x=10:y=12,\
               pad=1280:720:0:8:color=black,\
               eq=brightness=-0.03:contrast=1.08:saturation=1.14,\
-              split=2[top_raw][bot_raw];\
-              [top_raw]crop=1280:360:0:0,colorchannelmixer=rr=0.84:rg=0.04:rb=0.10:gr=0.04:gg=1.08:gb=0.14:br=0.06:bg=0.14:bb=1.32[top_rgb];\
-              [bot_raw]crop=1280:360:0:360,colorchannelmixer=rr=0.80:rg=0.02:rb=0.08:gr=0.02:gg=1.10:gb=0.10:br=0.04:bg=0.10:bb=1.24[bot_rgb];\
-              [top_rgb][bot_rgb]vstack,\
-              drawbox=x=0:y=0:w=1280:h=16:color=black@0.26:t=fill,\
-              drawbox=x=0:y=16:w=1280:h=16:color=black@0.15:t=fill,\
-              drawbox=x=0:y=32:w=1280:h=12:color=black@0.07:t=fill,\
-              drawbox=x=0:y=0:w=18:h=660:color=black@0.28:t=fill,\
-              drawbox=x=18:y=0:w=18:h=660:color=black@0.16:t=fill,\
-              drawbox=x=36:y=0:w=14:h=660:color=black@0.08:t=fill,\
-              drawbox=x=1262:y=0:w=18:h=660:color=black@0.28:t=fill,\
-              drawbox=x=1244:y=0:w=18:h=660:color=black@0.16:t=fill,\
-              drawbox=x=1230:y=0:w=14:h=660:color=black@0.08:t=fill,\
-              drawbox=x='mod(120+t*55,1260)':y='110+50*sin(t*0.6+0.0)':w=4:h=4:color=white@0.004:t=fill,\
-              drawbox=x='mod(340+t*65,1260)':y='210+50*sin(t*0.6+1.2)':w=4:h=4:color=white@0.004:t=fill,\
-              drawbox=x='mod(560+t*50,1260)':y='320+50*sin(t*0.6+2.4)':w=4:h=4:color=white@0.004:t=fill,\
-              drawbox=x='mod(780+t*70,1260)':y='430+50*sin(t*0.6+3.6)':w=4:h=4:color=white@0.004:t=fill,\
-              drawbox=x='mod(1000+t*60,1260)':y='540+50*sin(t*0.6+4.8)':w=4:h=4:color=white@0.004:t=fill,\
+              split=2[left_in][right_in];\
+              [left_in]crop=640:720:0:0,colorchannelmixer=rr=1.16:rg=0.06:rb=0.00:gr=0.04:gg=1.05:gb=0.00:br=0.00:bg=0.02:bb=0.86[l_frame];\
+              [right_in]crop=640:720:640:0,colorchannelmixer=rr=0.86:rg=0.02:rb=0.08:gr=0.02:gg=1.08:gb=0.10:br=0.04:bg=0.08:bb=1.18[r_frame];\
+              [l_frame][r_frame]hstack,\
+              drawbox=x=639:y=0:w=2:h=720:color=white@0.28:t=fill,\
               drawbox=x=0:y=694:w=1280:h=26:color=0x4DA6FF@0.38:t=fill,\
-              drawbox=x=0:y=694:w=1280:h=2:color=0x99CCFF@0.65:t=fill,\
-              drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='STREAMX BROADCAST STUDIO  •  HIGH-DEFINITION STREAMING  •  VISIT WWW.STREAMX.WEBSITE FOR MORE STREAMS':x='w-mod(t*135\,w+text_w)':y=702:fontsize=12:fontcolor='white@0.98',\
-              drawbox=x=0:y=0:w=1280:h=4:color=white@0.22:t=fill,\
-              drawbox=x=0:y=716:w=1280:h=4:color=white@0.22:t=fill,\
-              drawbox=x=0:y=0:w=4:h=720:color=white@0.22:t=fill,\
-              drawbox=x=1276:y=0:w=4:h=720:color=white@0.22:t=fill,\
-              drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='STREAMX LIVE':x='(w-text_w)/2+110*sin(t*0.35)':y='(h-text_h)/2-35+45*cos(t*0.28)':fontsize=26:fontcolor=white@0.26[v_base];\
+              drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='STREAMX BROADCAST STUDIO  •  HIGH-DEFINITION STREAMING  •  VISIT WWW.STREAMX.WEBSITE FOR MORE STREAMS':x='w-mod(t*135\,w+text_w)':y=702:fontsize=12:fontcolor='white@0.98'[v_base];\
               [2:v]scale=180:82:force_original_aspect_ratio=decrease,pad=180:82:(ow-iw)/2:(oh-ih)/2:color=black@0.0,format=rgba[logo_scaled];\
               [v_base][logo_scaled]overlay=x=1085:y=14:shortest=1[v];\
-              anoisesrc=color=brown:amplitude=0.018:sample_rate=44100,lowpass=f=650,asetpts=PTS-STARTPTS[bg_soft];\
               [1:a]highpass=f=65,lowpass=f=1850,\
-              bass=g=10:f=95:w=0.9,\
-              stereotools=mlev=0.95:slev=1.08,\
               asetrate=44100*0.66,atempo=1.25,atempo=1.21,\
               aecho=0.8:0.75:320|460:0.55|0.45,\
-              aresample=44100:async=1000:min_comp=0.01:first_pts=0,asetpts=PTS-STARTPTS[main_a];\
-              [main_a][bg_soft]amix=inputs=2:weights='1 0.035':duration=shortest:dropout_transition=3,asetpts=PTS-STARTPTS[a]" \
+              aresample=44100:async=1000:min_comp=0.01:first_pts=0,asetpts=PTS-STARTPTS[a]" \
               -map "[v]" -map "[a]" \
-              -r 24 \
+              -r 15 \
               -fps_mode cfr \
               -threads 2 \
-              -c:v libx264 -preset ultrafast -tune zerolatency -pix_fmt yuv420p -r 24 -g 48 -keyint_min 48 -sc_threshold 0 -b:v 1200k -minrate 1050k -maxrate 1450k -bufsize 2400k \
+              -c:v libx264 -preset ultrafast -tune zerolatency -pix_fmt yuv420p -r 15 -g 30 -keyint_min 30 -sc_threshold 0 -b:v 1050k -minrate 1000k -maxrate 1250k -bufsize 1800k \
               -max_muxing_queue_size 4096 \
               -c:a aac -b:a 112k -ar 44100 -ac 2 \
               -user_agent "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36" \
