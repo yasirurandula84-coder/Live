@@ -1,4 +1,4 @@
-name: Stream Match to Facebook (AUS vs NZ - Top Light-Blue + Outer Edge Darken)
+name: Stream Match to Facebook (AUS vs NZ - Top/Bottom RGB + Bottom Light-Blue Ticker)
 
 on:
   workflow_dispatch:
@@ -406,18 +406,9 @@ jobs:
               pad=1280:720:0:8:color=black,\
               eq=brightness=-0.03:contrast=1.08:saturation=1.14,\
               split=2[top_raw][bot_raw];\
-              [top_raw]crop=1280:360:0:0,colorchannelmixer=rr=0.84:rg=0.04:rb=0.10:gr=0.04:gg=1.08:gb=0.14:br=0.06:bg=0.14:bb=1.32[top_rgb];\
+              [top_raw]crop=1280:360:0:0,colorchannelmixer=rr=1.24:rg=0.08:rb=0.00:gr=0.05:gg=1.06:gb=0.00:br=0.00:bg=0.02:bb=0.80[top_rgb];\
               [bot_raw]crop=1280:360:0:360,colorchannelmixer=rr=0.80:rg=0.02:rb=0.08:gr=0.02:gg=1.10:gb=0.10:br=0.04:bg=0.10:bb=1.24[bot_rgb];\
               [top_rgb][bot_rgb]vstack,\
-              drawbox=x=0:y=0:w=1280:h=16:color=black@0.26:t=fill,\
-              drawbox=x=0:y=16:w=1280:h=16:color=black@0.15:t=fill,\
-              drawbox=x=0:y=32:w=1280:h=12:color=black@0.07:t=fill,\
-              drawbox=x=0:y=0:w=18:h=660:color=black@0.28:t=fill,\
-              drawbox=x=18:y=0:w=18:h=660:color=black@0.16:t=fill,\
-              drawbox=x=36:y=0:w=14:h=660:color=black@0.08:t=fill,\
-              drawbox=x=1262:y=0:w=18:h=660:color=black@0.28:t=fill,\
-              drawbox=x=1244:y=0:w=18:h=660:color=black@0.16:t=fill,\
-              drawbox=x=1230:y=0:w=14:h=660:color=black@0.08:t=fill,\
               drawbox=x='mod(120+t*55,1260)':y='110+50*sin(t*0.6+0.0)':w=4:h=4:color=white@0.004:t=fill,\
               drawbox=x='mod(340+t*65,1260)':y='210+50*sin(t*0.6+1.2)':w=4:h=4:color=white@0.004:t=fill,\
               drawbox=x='mod(560+t*50,1260)':y='320+50*sin(t*0.6+2.4)':w=4:h=4:color=white@0.004:t=fill,\
