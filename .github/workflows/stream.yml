@@ -1,4 +1,4 @@
-name: Stream Match to Facebook (ILT20 - FANCODE 1 FHD Full Screen)
+name: Stream Match to Facebook (ILT20 - 22fps FANCODE 1 FHD)
 
 on:
   workflow_dispatch:
@@ -393,19 +393,15 @@ jobs:
           while true; do
             ffmpeg -y \
               -thread_queue_size 256 \
-              -f x11grab -draw_mouse 0 -use_wallclock_as_timestamps 1 -framerate 15 -video_size 1280x720 -i :99.0 \
+              -f x11grab -draw_mouse 0 -use_wallclock_as_timestamps 1 -framerate 22 -video_size 1280x720 -i :99.0 \
               -thread_queue_size 256 \
               -f pulse -use_wallclock_as_timestamps 1 -i virtual_speaker.monitor \
               -loop 1 -i logo.jpg \
               -filter_complex "\
-              [0:v]scale=1300:724,\
-              crop=w=1280:h=712:x=10:y=12,\
-              pad=1280:720:0:8:color=black,\
+              [0:v]scale=1304:728,\
+              crop=w=1280:h=720:x=12:y=8,\
               eq=brightness=-0.03:contrast=1.08:saturation=1.14,\
-              split=2[left_in][right_in];\
-              [left_in]crop=640:720:0:0,colorchannelmixer=rr=1.16:rg=0.06:rb=0.00:gr=0.04:gg=1.05:gb=0.00:br=0.00:bg=0.02:bb=0.86[l_frame];\
-              [right_in]crop=640:720:640:0,colorchannelmixer=rr=0.86:rg=0.02:rb=0.08:gr=0.02:gg=1.08:gb=0.10:br=0.04:bg=0.08:bb=1.18[r_frame];\
-              [l_frame][r_frame]hstack,\
+              colorchannelmixer=rr=1.12:rg=0.04:rb=0.02:gr=0.03:gg=1.06:gb=0.04:br=0.02:bg=0.04:bb=1.10,\
               drawbox=x=639:y=0:w=2:h=720:color=white@0.28:t=fill,\
               drawbox=x=0:y=694:w=1280:h=26:color=0x4DA6FF@0.38:t=fill,\
               drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='STREAMX BROADCAST STUDIO  •  HIGH-DEFINITION STREAMING  •  VISIT WWW.STREAMX.WEBSITE FOR MORE STREAMS':x='w-mod(t*135\,w+text_w)':y=702:fontsize=12:fontcolor='white@0.98'[v_base];\
@@ -416,10 +412,10 @@ jobs:
               aecho=0.8:0.75:320|460:0.55|0.45,\
               aresample=44100:async=1000:min_comp=0.01:first_pts=0,asetpts=PTS-STARTPTS[a]" \
               -map "[v]" -map "[a]" \
-              -r 15 \
+              -r 22 \
               -fps_mode cfr \
               -threads 2 \
-              -c:v libx264 -preset ultrafast -tune zerolatency -pix_fmt yuv420p -r 15 -g 30 -keyint_min 30 -sc_threshold 0 -b:v 1050k -minrate 1000k -maxrate 1250k -bufsize 1800k \
+              -c:v libx264 -preset ultrafast -tune zerolatency -pix_fmt yuv420p -r 22 -g 44 -keyint_min 44 -sc_threshold 0 -b:v 1150k -minrate 1050k -maxrate 1400k -bufsize 2200k \
               -max_muxing_queue_size 4096 \
               -c:a aac -b:a 112k -ar 44100 -ac 2 \
               -user_agent "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36" \
