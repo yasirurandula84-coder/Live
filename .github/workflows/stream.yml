@@ -1,4 +1,4 @@
-name: Stream Direct M3U8 to Facebook (22fps + Center Split)
+name: Stream Direct M3U8 to Facebook (Direct FFmpeg)
 
 on:
   workflow_dispatch:
@@ -10,226 +10,56 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
       - name: Install Dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y \
             ffmpeg \
-            xvfb \
-            pulseaudio \
-            alsa-utils \
             fonts-dejavu-core \
-            curl \
-            wget
+            curl
 
-          npm install puppeteer
-
-      - name: Start Virtual Display & Stream
+      - name: Start Direct Stream
         run: |
-          Xvfb :99 -screen 0 1280x720x24 > /dev/null 2>&1 &
-          export DISPLAY=:99
-
-          pulseaudio --start --exit-idle-time=-1 --log-target=syslog || true
-          pactl load-module module-null-sink sink_name=virtual_speaker sink_properties=device.description="Virtual_Speaker" || true
-          pactl set-default-sink virtual_speaker || true
-          pactl set-default-source virtual_speaker.monitor || true
-
           curl -fsSL "https://raw.githubusercontent.com/yasirurandula84-coder/Live/refs/heads/main/1793782216727.jpg" -o logo.jpg || \
             ffmpeg -y -f lavfi -i color=c=black:s=420x84:d=1 -frames:v 1 logo.jpg
 
-          cat << 'EOF' > launch.js
-          const puppeteer = require('puppeteer');
+          cat << 'FFEOF' > run_stream.sh
+          #!/usr/bin/env bash
+          STREAM_URL="https://tvsen5.aynaott.com/Tndtrtnudrnurtmu/index.m3u8"
+          while true; do
+            ffmpeg -y \
+              -user_agent "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36" \
+              -reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5 \
+              -i "${STREAM_URL}" \
+              -loop 1 -i logo.jpg \
+              -filter_complex "\
+              [0:v]scale=1304:728,\
+              crop=w=1280:h=720:x=12:y=8,\
+              eq=brightness=-0.03:contrast=1.08:saturation=1.14,\
+              colorchannelmixer=rr=1.12:rg=0.04:rb=0.02:gr=0.03:gg=1.06:gb=0.04:br=0.02:bg=0.04:bb=1.10,\
+              drawbox=x=639:y=0:w=2:h=720:color=white@0.28:t=fill,\
+              drawbox=x=0:y=694:w=1280:h=26:color=0x4DA6FF@0.38:t=fill,\
+              drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='STREAMX BROADCAST STUDIO  •  HIGH-DEFINITION STREAMING  •  VISIT WWW.STREAMX.WEBSITE FOR MORE STREAMS':x='w-mod(t*135\,w+text_w)':y=702:fontsize=12:fontcolor='white@0.98'[v_base];\
+              [2:v]scale=180:82:force_original_aspect_ratio=decrease,pad=180:82:(ow-iw)/2:(oh-ih)/2:color=black@0.0,format=rgba[logo_scaled];\
+              [v_base][logo_scaled]overlay=x=1085:y=14:shortest=1[v];\
+              [0:a]highpass=f=65,lowpass=f=1850,\
+              asetrate=44100*0.66,atempo=1.25,atempo=1.21,\
+              aecho=0.8:0.75:320|460:0.55|0.45,\
+              aresample=44100:async=1000:min_comp=0.01:first_pts=0,asetpts=PTS-STARTPTS[a]" \
+              -map "[v]" -map "[a]" \
+              -r 22 \
+              -fps_mode cfr \
+              -threads 2 \
+              -c:v libx264 -preset ultrafast -tune zerolatency -pix_fmt yuv420p -r 22 -g 44 -keyint_min 44 -sc_threshold 0 -b:v 1150k -minrate 1050k -maxrate 1400k -bufsize 2200k \
+              -max_muxing_queue_size 4096 \
+              -c:a aac -b:a 112k -ar 44100 -ac 2 \
+              -rtmp_live live \
+              -flvflags no_duration_filesize \
+              -f flv "rtmps://live-api-s.facebook.com:443/rtmp/${{ secrets.FB_KEY }}" || true
+            WAIT_SEC=$((3 + RANDOM % 4))
+            echo "Stream ended or dropped, reconnecting in ${WAIT_SEC}s..."
+            sleep "${WAIT_SEC}"
+          done
+          FFEOF
 
-          const STREAM_URL = 'https://tvsen5.aynaott.com/Tndtrtnudrnurtmu/index.m3u8';
-
-          (async () => {
-            const browser = await puppeteer.launch({
-              headless: false,
-              args: [
-                '--no-sandbox',
-                '--disable-setuid-sandbox',
-                '--disable-gpu',
-                '--disable-dev-shm-usage',
-                '--disable-background-timer-throttling',
-                '--disable-renderer-backgrounding',
-                '--window-size=1280,720',
-                '--autoplay-policy=no-user-gesture-required',
-                '--start-fullscreen',
-                '--block-new-web-contents'
-              ]
-            });
-
-            const page = await browser.newPage();
-            await page.setViewport({ width: 1280, height: 720 });
-
-            page.on('console', (msg) => {
-              console.log('[PAGE CONSOLE]:', msg.text());
-            });
-            page.on('pageerror', (err) => {
-              console.log('[PAGE ERROR]:', err.message);
-            });
-
-            browser.on('targetcreated', async (target) => {
-              if (target.type() === 'page') {
-                const newPage = await target.page();
-                if (newPage && newPage !== page) {
-                  await newPage.close().catch(() => {});
-                }
-              }
-            });
-
-            await page.evaluateOnNewDocument(() => {
-              window.open = function () { return null; };
-            });
-
-            const playerHtml = `<!DOCTYPE html>
-          <html>
-          <head>
-            <meta charset="utf-8" />
-            <style>
-              html, body {
-                margin: 0;
-                padding: 0;
-                width: 1280px;
-                height: 720px;
-                overflow: hidden;
-                background: #000;
-              }
-              video {
-                position: fixed;
-                top: 0;
-                left: 0;
-                width: 1280px;
-                height: 720px;
-                background: #000;
-                object-fit: contain;
-              }
-            </style>
-            <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
-          </head>
-          <body>
-            <video id="player" autoplay playsinline controls="false"></video>
-            <script>
-              const srcUrl = ${JSON.stringify(STREAM_URL)};
-              const video = document.getElementById('player');
-
-              function attachStream() {
-                video.muted = false;
-                video.volume = 1.0;
-
-                if (window.Hls && window.Hls.isSupported()) {
-                  if (window._hlsInstance) {
-                    try { window._hlsInstance.destroy(); } catch (e) {}
-                  }
-                  const hls = new window.Hls({
-                    enableWorker: false,
-                    lowLatencyMode: true,
-                    backBufferLength: 6
-                  });
-                  window._hlsInstance = hls;
-                  hls.loadSource(srcUrl);
-                  hls.attachMedia(video);
-                  hls.on(window.Hls.Events.MANIFEST_PARSED, function () {
-                    video.play().catch(function () {});
-                  });
-                  hls.on(window.Hls.Events.ERROR, function (_event, data) {
-                    console.log('HLS error:', data && data.type, data && data.details);
-                    if (data && data.fatal) {
-                      if (data.type === window.Hls.ErrorTypes.NETWORK_ERROR) {
-                        hls.startLoad();
-                      } else if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
-                        hls.recoverMediaError();
-                      } else {
-                        attachStream();
-                      }
-                    }
-                  });
-                } else {
-                  video.src = srcUrl;
-                  video.load();
-                  video.play().catch(function () {});
-                }
-              }
-
-              window.reloadDirectStream = attachStream;
-              attachStream();
-            </script>
-          </body>
-          </html>`;
-
-            async function loadDirectPlayer() {
-              console.log('Loading direct stream player:', STREAM_URL);
-              try {
-                await page.setContent(playerHtml, {
-                  waitUntil: 'domcontentloaded',
-                  timeout: 60000
-                });
-              } catch (e) {
-                console.log('Player load error:', e.message);
-              }
-            }
-
-            await loadDirectPlayer();
-
-            let lastProgressTime = -1;
-            let stuckTicks = 0;
-
-            async function monitorPlayback() {
-              const info = await page.evaluate(async () => {
-                const v = document.getElementById('player');
-                if (!v) return { found: false };
-                v.muted = false;
-                v.volume = 1.0;
-                v.controls = false;
-                try {
-                  if (v.paused || v.ended) {
-                    await v.play();
-                  }
-                } catch (e) {}
-                return {
-                  found: true,
-                  paused: v.paused,
-                  currentTime: Number((v.currentTime || 0).toFixed(2)),
-                  readyState: v.readyState,
-                  networkState: v.networkState
-                };
-              }).catch((e) => ({ found: false, err: e.message }));
-
-              console.log('[DIRECT PLAYER SYNC]:', JSON.stringify(info));
-
-              if (!info || !info.found) {
-                await loadDirectPlayer();
-                return;
-              }
-
-              if (typeof info.currentTime === 'number') {
-                if (Math.abs(info.currentTime - lastProgressTime) < 0.1) {
-                  stuckTicks += 1;
-                  console.log('[WATCHDOG]: Direct stream stalled, stuckTicks =', stuckTicks);
-                } else {
-                  stuckTicks = 0;
-                  lastProgressTime = info.currentTime;
-                }
-
-                if (stuckTicks === 3) {
-                  await page.evaluate(() => {
-                    if (typeof window.reloadDirectStream === 'function') {
-                      window.reloadDirectStream();
-                    }
-                  }).catch(() => {});
-                } else if (stuckTicks >= 7) {
-                  stuckTicks = 0;
-                  lastProgressTime = -1;
-                  await loadDirectPlayer();
-                }
-              }
-            }
-
-            await new Promise((r) => setTimeout(r, 6000));
-            await monitorPlayback();
-            set
+          bash run_stream.sh
