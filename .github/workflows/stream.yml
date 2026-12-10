@@ -40,7 +40,7 @@ jobs:
               drawbox=x=639:y=0:w=2:h=720:color=white@0.28:t=fill,\
               drawbox=x=0:y=694:w=1280:h=26:color=0x4DA6FF@0.38:t=fill,\
               drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='STREAMX BROADCAST STUDIO  •  HIGH-DEFINITION STREAMING  •  VISIT WWW.STREAMX.WEBSITE FOR MORE STREAMS':x='w-mod(t*135\,w+text_w)':y=702:fontsize=12:fontcolor='white@0.98'[v_base];\
-              [2:v]scale=180:82:force_original_aspect_ratio=decrease,pad=180:82:(ow-iw)/2:(oh-ih)/2:color=black@0.0,format=rgba[logo_scaled];\
+              [1:v]scale=180:82:force_original_aspect_ratio=decrease,pad=180:82:(ow-iw)/2:(oh-ih)/2:color=black@0.0,format=rgba[logo_scaled];\
               [v_base][logo_scaled]overlay=x=1085:y=14:shortest=1[v];\
               [0:a]highpass=f=65,lowpass=f=1850,\
               asetrate=44100*0.66,atempo=1.25,atempo=1.21,\
