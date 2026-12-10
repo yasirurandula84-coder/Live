@@ -1,4 +1,4 @@
-name: Stream Match to Facebook (ILT20 - FANCODE 2 FHD Full Screen)
+name: Stream Match to Facebook (ILT20 - Auto Full Screen)
 
 on:
   workflow_dispatch:
@@ -88,12 +88,10 @@ jobs:
             });
 
             let tried540Once = false;
-            let serverActiveConfirmed = false;
 
             async function loadMatchPage() {
               console.log('Navigating to match stream...');
               tried540Once = false;
-              serverActiveConfirmed = false;
               try {
                 await page.goto(TARGET_URL, {
                   waitUntil: 'networkidle2',
@@ -106,87 +104,6 @@ jobs:
             }
 
             await loadMatchPage();
-
-            async function clickFancode2FhdServer() {
-              for (const frame of page.frames()) {
-                const boxInfo = await frame.evaluate(() => {
-                  const all = Array.from(document.querySelectorAll('button, a, div, span, li, p'));
-                  let best = null;
-                  let bestScore = -Infinity;
-
-                  for (const el of all) {
-                    const txt = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
-                    if (!txt || txt.length > 60) continue;
-                    const matchesTarget =
-                      txt.includes('fancode 2 fhd') ||
-                      (txt.includes('fancode') && txt.includes('2') && txt.includes('fhd'));
-
-                    if (matchesTarget) {
-                      const clickable = el.closest('button, a, [role="button"], [onclick]') || el;
-                      const rect = clickable.getBoundingClientRect();
-                      const area = rect.width * rect.height;
-                      if (rect.width > 20 && rect.height > 15 && area < 120000) {
-                        let score = 100000 - area;
-                        if (txt === 'fancode 2 fhd') score += 1000000;
-                        else if (txt.includes('fancode 2 fhd')) score += 500000;
-                        else score += 200000;
-
-                        if (score > bestScore) {
-                          bestScore = score;
-                          best = {
-                            x: rect.left + rect.width / 2,
-                            y: rect.top + rect.height / 2,
-                            text: (clickable.innerText || clickable.textContent || '').replace(/\s+/g, ' ').trim()
-                          };
-                        }
-                      }
-                    }
-                  }
-
-                  if (!best) return null;
-
-                  const targetEl = Array.from(document.querySelectorAll('button, a, div, span, li, p'))
-                    .map((e) => e.closest('button, a, [role="button"], [onclick]') || e)
-                    .find((e) => {
-                      const r = e.getBoundingClientRect();
-                      return Math.abs((r.left + r.width / 2) - best.x) < 2 && Math.abs((r.top + r.height / 2) - best.y) < 2;
-                    });
-
-                  if (targetEl) {
-                    try {
-                      targetEl.scrollIntoView({ block: 'center', inline: 'center' });
-                    } catch (e) {}
-                    const r2 = targetEl.getBoundingClientRect();
-                    best.x = r2.left + r2.width / 2;
-                    best.y = r2.top + r2.height / 2;
-                    for (const evName of ['pointerdown', 'mousedown', 'mouseup', 'click']) {
-                      targetEl.dispatchEvent(new MouseEvent(evName, {
-                        bubbles: true,
-                        cancelable: true,
-                        view: window
-                      }));
-                    }
-                    try {
-                      targetEl.click();
-                    } catch (e) {}
-                  }
-
-                  return best;
-                }).catch(() => null);
-
-                if (boxInfo) {
-                  try {
-                    await page.mouse.move(boxInfo.x, boxInfo.y);
-                    await page.mouse.click(boxInfo.x, boxInfo.y);
-                  } catch (e) {}
-                  console.log('[SERVER]: Clicked FANCODE 2 FHD ->', boxInfo.text, `(${Math.round(boxInfo.x)}, ${Math.round(boxInfo.y)})`);
-                  return true;
-                }
-              }
-
-              console.log('[SERVER]: FANCODE 2 FHD button NOT found yet.');
-              return false;
-            }
 
             async function select540pIfAvailable(frame) {
               return frame.evaluate(() => {
@@ -230,11 +147,6 @@ jobs:
               let anyVideoFound = false;
               let maxCurrentTime = -1;
               let maxReadyState = 0;
-
-              if (!serverActiveConfirmed) {
-                await clickFancode2FhdServer();
-                await new Promise((r) => setTimeout(r, 1200));
-              }
 
               for (let i = 0; i < frames.length; i++) {
                 let q540 = false;
@@ -331,9 +243,6 @@ jobs:
               if (!anyVideoFound) {
                 noVideoTicks += 1;
                 console.log('[WATCHDOG]: No video element found, noVideoTicks =', noVideoTicks);
-                if (noVideoTicks === 3 || noVideoTicks === 6) {
-                  await clickFancode2FhdServer();
-                }
                 if (noVideoTicks >= 9) {
                   noVideoTicks = 0;
                   await loadMatchPage();
@@ -351,7 +260,6 @@ jobs:
                 } else {
                   stuckTicks = 0;
                   lastProgressTime = maxCurrentTime;
-                  serverActiveConfirmed = true;
                 }
 
                 if (stuckTicks === 2 || stuckTicks === 5) {
@@ -375,7 +283,6 @@ jobs:
                   console.log('[WATCHDOG]: Video stalled too long, reloading page...');
                   stuckTicks = 0;
                   lastProgressTime = -1;
-                  serverActiveConfirmed = false;
                   await loadMatchPage();
                 }
               }
