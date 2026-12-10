@@ -1,4 +1,4 @@
-name: Stream Match to Facebook (ILT20 - FANCODE 1 FHD Full Screen)
+name: Stream Match to Facebook (AUS vs NZ - FANCODE Full Screen)
 
 on:
   workflow_dispatch:
@@ -45,7 +45,7 @@ jobs:
           cat << 'EOF' > launch.js
           const puppeteer = require('puppeteer');
 
-          const TARGET_URL = 'https://www.streamx.website/match?id=cricket-10-ilt20-vs-ilt20&title=ILT20%20Vs%20ILT20';
+          const TARGET_URL = 'https://www.streamx.website/match?id=cricket-23-australia-vs-new-zealand&title=Australia%20Vs%20New%20Zealand';
 
           (async () => {
             const browser = await puppeteer.launch({
@@ -107,26 +107,29 @@ jobs:
 
             await loadMatchPage();
 
-            async function clickFancode1FhdServer() {
+            async function clickFancodeServer() {
               for (const frame of page.frames()) {
                 const boxInfo = await frame.evaluate(() => {
                   const all = Array.from(document.querySelectorAll('button, a, div, span, li, p'));
                   let best = null;
-                  let bestArea = Infinity;
+                  let bestScore = -Infinity;
 
                   for (const el of all) {
                     const txt = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
-                    if (!txt) continue;
-                    const matchesTarget =
-                      txt.includes('fancode 1 fhd') ||
-                      (txt.includes('fancode') && txt.includes('1') && txt.includes('fhd') && txt.length < 50);
+                    if (!txt || txt.length > 60) continue;
+                    if (!txt.includes('fancode')) continue;
 
-                    if (matchesTarget) {
-                      const clickable = el.closest('button, a, [role="button"], [onclick]') || el;
-                      const rect = clickable.getBoundingClientRect();
-                      const area = rect.width * rect.height;
-                      if (rect.width > 20 && rect.height > 15 && area < bestArea) {
-                        bestArea = area;
+                    const clickable = el.closest('button, a, [role="button"], [onclick]') || el;
+                    const rect = clickable.getBoundingClientRect();
+                    const area = rect.width * rect.height;
+                    if (rect.width > 20 && rect.height > 15 && area < 120000) {
+                      let score = 100000 - area;
+                      if (txt.includes('fancode 1 fhd')) score += 500000;
+                      else if (txt.includes('fhd')) score += 200000;
+                      else if (txt.includes('1')) score += 100000;
+
+                      if (score > bestScore) {
+                        bestScore = score;
                         best = {
                           x: rect.left + rect.width / 2,
                           y: rect.top + rect.height / 2,
@@ -172,12 +175,12 @@ jobs:
                     await page.mouse.move(boxInfo.x, boxInfo.y);
                     await page.mouse.click(boxInfo.x, boxInfo.y);
                   } catch (e) {}
-                  console.log('[SERVER]: Clicked FANCODE 1 FHD ->', boxInfo.text, `(${Math.round(boxInfo.x)}, ${Math.round(boxInfo.y)})`);
+                  console.log('[SERVER]: Clicked FANCODE ->', boxInfo.text, `(${Math.round(boxInfo.x)}, ${Math.round(boxInfo.y)})`);
                   return true;
                 }
               }
 
-              console.log('[SERVER]: FANCODE 1 FHD button NOT found yet.');
+              console.log('[SERVER]: FANCODE button NOT found yet.');
               return false;
             }
 
@@ -225,7 +228,7 @@ jobs:
               let maxReadyState = 0;
 
               if (!serverActiveConfirmed) {
-                await clickFancode1FhdServer();
+                await clickFancodeServer();
                 await new Promise((r) => setTimeout(r, 1200));
               }
 
@@ -325,7 +328,7 @@ jobs:
                 noVideoTicks += 1;
                 console.log('[WATCHDOG]: No video element found, noVideoTicks =', noVideoTicks);
                 if (noVideoTicks === 3 || noVideoTicks === 6) {
-                  await clickFancode1FhdServer();
+                  await clickFancodeServer();
                 }
                 if (noVideoTicks >= 9) {
                   noVideoTicks = 0;
@@ -401,7 +404,7 @@ jobs:
               [0:v]scale=1312:736,\
               crop=w=1280:h=712:x=16:y=24,\
               pad=1280:720:0:8:color=black,\
-              eq=brightness=-0.05:contrast=1.07:saturation=1.14,\
+              eq=brightness=-0.05:contrast=1.06:saturation=1.12,\
               split=4[base][m0][m1][m2];\
               [m0]colorchannelmixer=rr=1.22:rg=0.09:rb=0.02:gr=0.06:gg=1.04:gb=0.02:br=0.00:bg=0.04:bb=0.86,hue=h='8':s=1.08[c0];\
               [m1]colorchannelmixer=rr=0.86:rg=0.03:rb=0.08:gr=0.02:gg=1.08:gb=0.10:br=0.06:bg=0.08:bb=1.24,hue=h='-12':s=1.10[c1];\
@@ -410,25 +413,26 @@ jobs:
               [o0][c1]overlay=0:0:shortest=1:enable='eq(mod(floor(t/1.5)\,3)\,1)'[o1];\
               [o1][c2]overlay=0:0:shortest=1:enable='eq(mod(floor(t/1.5)\,3)\,2)'[v_rgb],\
               [v_rgb]\
-              drawbox=x=210:y=110:w=3:h=3:color=white@0.04:t=fill,\
-              drawbox=x=640:y=110:w=3:h=3:color=white@0.04:t=fill,\
-              drawbox=x=1070:y=110:w=3:h=3:color=white@0.04:t=fill,\
-              drawbox=x=210:y=310:w=3:h=3:color=white@0.04:t=fill,\
-              drawbox=x=640:y=310:w=3:h=3:color=white@0.04:t=fill,\
-              drawbox=x=1070:y=310:w=3:h=3:color=white@0.04:t=fill,\
-              drawbox=x=210:y=510:w=3:h=3:color=white@0.04:t=fill,\
-              drawbox=x=640:y=510:w=3:h=3:color=white@0.04:t=fill,\
-              drawbox=x=1070:y=510:w=3:h=3:color=white@0.04:t=fill,\
+              noise=alls=1:allf=t,\
+              drawbox=x=210:y=110:w=3:h=3:color=white@0.02:t=fill,\
+              drawbox=x=640:y=110:w=3:h=3:color=white@0.02:t=fill,\
+              drawbox=x=1070:y=110:w=3:h=3:color=white@0.02:t=fill,\
+              drawbox=x=210:y=310:w=3:h=3:color=white@0.02:t=fill,\
+              drawbox=x=640:y=310:w=3:h=3:color=white@0.02:t=fill,\
+              drawbox=x=1070:y=310:w=3:h=3:color=white@0.02:t=fill,\
+              drawbox=x=210:y=510:w=3:h=3:color=white@0.02:t=fill,\
+              drawbox=x=640:y=510:w=3:h=3:color=white@0.02:t=fill,\
+              drawbox=x=1070:y=510:w=3:h=3:color=white@0.02:t=fill,\
               drawbox=x=0:y=0:w=1280:h=4:color=white@0.22:t=fill,\
               drawbox=x=0:y=716:w=1280:h=4:color=white@0.22:t=fill,\
               drawbox=x=0:y=0:w=4:h=720:color=white@0.22:t=fill,\
               drawbox=x=1276:y=0:w=4:h=720:color=white@0.22:t=fill,\
-              drawbox=x='mod(140+t*45,1260)':y='120+45*sin(t*0.7+0.0)':w=4:h=4:color=white@0.012:t=fill,\
-              drawbox=x='mod(310+t*45,1260)':y='190+45*sin(t*0.7+1.1)':w=4:h=4:color=white@0.012:t=fill,\
-              drawbox=x='mod(480+t*45,1260)':y='260+45*sin(t*0.7+2.2)':w=4:h=4:color=white@0.012:t=fill,\
-              drawbox=x='mod(650+t*45,1260)':y='330+45*sin(t*0.7+3.3)':w=4:h=4:color=white@0.012:t=fill,\
-              drawbox=x='mod(820+t*45,1260)':y='260+45*sin(t*0.7+4.4)':w=4:h=4:color=white@0.012:t=fill,\
-              drawbox=x='mod(990+t*45,1260)':y='190+45*sin(t*0.7+5.5)':w=4:h=4:color=white@0.012:t=fill,\
+              drawbox=x='mod(140+t*45,1260)':y='120+45*sin(t*0.7+0.0)':w=4:h=4:color=white@0.004:t=fill,\
+              drawbox=x='mod(310+t*45,1260)':y='190+45*sin(t*0.7+1.1)':w=4:h=4:color=white@0.004:t=fill,\
+              drawbox=x='mod(480+t*45,1260)':y='260+45*sin(t*0.7+2.2)':w=4:h=4:color=white@0.004:t=fill,\
+              drawbox=x='mod(650+t*45,1260)':y='330+45*sin(t*0.7+3.3)':w=4:h=4:color=white@0.004:t=fill,\
+              drawbox=x='mod(820+t*45,1260)':y='260+45*sin(t*0.7+4.4)':w=4:h=4:color=white@0.004:t=fill,\
+              drawbox=x='mod(990+t*45,1260)':y='190+45*sin(t*0.7+5.5)':w=4:h=4:color=white@0.004:t=fill,\
               drawbox=x=380:y=568:w=520:h=34:color=black@0.68:t=fill,\
               drawbox=x=380:y=568:w=520:h=2:color=white@0.35:t=fill,\
               drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='WATCH FULL HD MATCH WWW.STREAMX.WEBSITE':x=396:y='577+if(lt(mod(t\,10)\,0.8)\,(1-mod(t\,10)/0.8)*16\,if(gt(mod(t\,10)\,8.2)\,((mod(t\,10)-8.2)/1.8)*18\,0))':fontsize=15:fontcolor='white@0.98':alpha='if(lt(mod(t\,10)\,0.8)\,mod(t\,10)/0.8\,if(gt(mod(t\,10)\,8.2)\,max(0\,1-(mod(t\,10)-8.2)/1.0)\,1))',\
