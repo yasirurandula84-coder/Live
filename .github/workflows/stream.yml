@@ -1,4 +1,4 @@
-name: Stream Match to Facebook (ILT20 - 22fps FANCODE 1 FHD)
+name: Stream Match to Facebook (ILT20 - FANCODE 2 FHD Full Screen)
 
 on:
   workflow_dispatch:
@@ -107,31 +107,38 @@ jobs:
 
             await loadMatchPage();
 
-            async function clickFancode1FhdServer() {
+            async function clickFancode2FhdServer() {
               for (const frame of page.frames()) {
                 const boxInfo = await frame.evaluate(() => {
                   const all = Array.from(document.querySelectorAll('button, a, div, span, li, p'));
                   let best = null;
-                  let bestArea = Infinity;
+                  let bestScore = -Infinity;
 
                   for (const el of all) {
                     const txt = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
-                    if (!txt) continue;
+                    if (!txt || txt.length > 60) continue;
                     const matchesTarget =
-                      txt.includes('fancode 1 fhd') ||
-                      (txt.includes('fancode') && txt.includes('1') && txt.includes('fhd') && txt.length < 50);
+                      txt.includes('fancode 2 fhd') ||
+                      (txt.includes('fancode') && txt.includes('2') && txt.includes('fhd'));
 
                     if (matchesTarget) {
                       const clickable = el.closest('button, a, [role="button"], [onclick]') || el;
                       const rect = clickable.getBoundingClientRect();
                       const area = rect.width * rect.height;
-                      if (rect.width > 20 && rect.height > 15 && area < bestArea) {
-                        bestArea = area;
-                        best = {
-                          x: rect.left + rect.width / 2,
-                          y: rect.top + rect.height / 2,
-                          text: (clickable.innerText || clickable.textContent || '').replace(/\s+/g, ' ').trim()
-                        };
+                      if (rect.width > 20 && rect.height > 15 && area < 120000) {
+                        let score = 100000 - area;
+                        if (txt === 'fancode 2 fhd') score += 1000000;
+                        else if (txt.includes('fancode 2 fhd')) score += 500000;
+                        else score += 200000;
+
+                        if (score > bestScore) {
+                          bestScore = score;
+                          best = {
+                            x: rect.left + rect.width / 2,
+                            y: rect.top + rect.height / 2,
+                            text: (clickable.innerText || clickable.textContent || '').replace(/\s+/g, ' ').trim()
+                          };
+                        }
                       }
                     }
                   }
@@ -172,12 +179,12 @@ jobs:
                     await page.mouse.move(boxInfo.x, boxInfo.y);
                     await page.mouse.click(boxInfo.x, boxInfo.y);
                   } catch (e) {}
-                  console.log('[SERVER]: Clicked FANCODE 1 FHD ->', boxInfo.text, `(${Math.round(boxInfo.x)}, ${Math.round(boxInfo.y)})`);
+                  console.log('[SERVER]: Clicked FANCODE 2 FHD ->', boxInfo.text, `(${Math.round(boxInfo.x)}, ${Math.round(boxInfo.y)})`);
                   return true;
                 }
               }
 
-              console.log('[SERVER]: FANCODE 1 FHD button NOT found yet.');
+              console.log('[SERVER]: FANCODE 2 FHD button NOT found yet.');
               return false;
             }
 
@@ -225,7 +232,7 @@ jobs:
               let maxReadyState = 0;
 
               if (!serverActiveConfirmed) {
-                await clickFancode1FhdServer();
+                await clickFancode2FhdServer();
                 await new Promise((r) => setTimeout(r, 1200));
               }
 
@@ -325,7 +332,7 @@ jobs:
                 noVideoTicks += 1;
                 console.log('[WATCHDOG]: No video element found, noVideoTicks =', noVideoTicks);
                 if (noVideoTicks === 3 || noVideoTicks === 6) {
-                  await clickFancode1FhdServer();
+                  await clickFancode2FhdServer();
                 }
                 if (noVideoTicks >= 9) {
                   noVideoTicks = 0;
