@@ -1,4 +1,4 @@
-name: Stream Match to Facebook (SA vs BAN - FANCODE FHD Full Screen)
+name: Stream Match to Facebook (FootFyTV - FANCODE Full Screen)
 
 on:
   workflow_dispatch:
@@ -17,9 +17,6 @@ jobs:
 
       - name: Install Dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y software-properties-common || true
-          sudo add-apt-repository -y universe || true
           sudo apt-get update
           sudo apt-get install -y \
             ffmpeg \
@@ -48,7 +45,7 @@ jobs:
           cat << 'EOF' > launch.js
           const puppeteer = require('puppeteer');
 
-          const TARGET_URL = 'https://footfytv.pro/match/sa-vs-ban-2026-12-10';
+          const TARGET_URL = 'https://footfytv.my/match.php?id=5481';
 
           (async () => {
             const browser = await puppeteer.launch({
@@ -110,7 +107,7 @@ jobs:
 
             await loadMatchPage();
 
-            async function clickFancodeFhdServer() {
+            async function clickFancodeServer() {
               for (const frame of page.frames()) {
                 const boxInfo = await frame.evaluate(() => {
                   const all = Array.from(document.querySelectorAll('button, a, div, span, li, p'));
@@ -120,28 +117,24 @@ jobs:
                   for (const el of all) {
                     const txt = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
                     if (!txt || txt.length > 60) continue;
-                    const matchesTarget =
-                      txt.includes('fancode fhd') ||
-                      (txt.includes('fancode') && txt.includes('fhd'));
+                    if (!txt.includes('fancode')) continue;
 
-                    if (matchesTarget) {
-                      const clickable = el.closest('button, a, [role="button"], [onclick]') || el;
-                      const rect = clickable.getBoundingClientRect();
-                      const area = rect.width * rect.height;
-                      if (rect.width > 20 && rect.height > 15 && area < 120000) {
-                        let score = 100000 - area;
-                        if (txt === 'fancode fhd') score += 1000000;
-                        else if (txt.includes('fancode fhd')) score += 500000;
-                        else score += 200000;
+                    const clickable = el.closest('button, a, [role="button"], [onclick]') || el;
+                    const rect = clickable.getBoundingClientRect();
+                    const area = rect.width * rect.height;
+                    if (rect.width > 20 && rect.height > 15 && area < 120000) {
+                      let score = 100000 - area;
+                      if (txt === 'fancode') score += 500000;
+                      else if (txt.includes('fhd')) score += 200000;
+                      else if (txt.includes('1')) score += 100000;
 
-                        if (score > bestScore) {
-                          bestScore = score;
-                          best = {
-                            x: rect.left + rect.width / 2,
-                            y: rect.top + rect.height / 2,
-                            text: (clickable.innerText || clickable.textContent || '').replace(/\s+/g, ' ').trim()
-                          };
-                        }
+                      if (score > bestScore) {
+                        bestScore = score;
+                        best = {
+                          x: rect.left + rect.width / 2,
+                          y: rect.top + rect.height / 2,
+                          text: (clickable.innerText || clickable.textContent || '').replace(/\s+/g, ' ').trim()
+                        };
                       }
                     }
                   }
@@ -182,12 +175,12 @@ jobs:
                     await page.mouse.move(boxInfo.x, boxInfo.y);
                     await page.mouse.click(boxInfo.x, boxInfo.y);
                   } catch (e) {}
-                  console.log('[SERVER]: Clicked FANCODE FHD ->', boxInfo.text, `(${Math.round(boxInfo.x)}, ${Math.round(boxInfo.y)})`);
+                  console.log('[SERVER]: Clicked FANCODE ->', boxInfo.text, `(${Math.round(boxInfo.x)}, ${Math.round(boxInfo.y)})`);
                   return true;
                 }
               }
 
-              console.log('[SERVER]: FANCODE FHD button NOT found yet.');
+              console.log('[SERVER]: FANCODE button NOT found yet.');
               return false;
             }
 
@@ -235,7 +228,7 @@ jobs:
               let maxReadyState = 0;
 
               if (!serverActiveConfirmed) {
-                await clickFancodeFhdServer();
+                await clickFancodeServer();
                 await new Promise((r) => setTimeout(r, 1200));
               }
 
@@ -335,7 +328,7 @@ jobs:
                 noVideoTicks += 1;
                 console.log('[WATCHDOG]: No video element found, noVideoTicks =', noVideoTicks);
                 if (noVideoTicks === 3 || noVideoTicks === 6) {
-                  await clickFancodeFhdServer();
+                  await clickFancodeServer();
                 }
                 if (noVideoTicks >= 9) {
                   noVideoTicks = 0;
