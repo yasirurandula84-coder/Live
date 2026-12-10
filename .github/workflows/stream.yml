@@ -1,4 +1,4 @@
-name: Stream Match to Facebook (AUS vs NZ - Top/Bottom RGB + News Ticker)
+name: Stream Match to Facebook (AUS vs NZ - Top/Bottom RGB + Bottom Light-Blue Ticker)
 
 on:
   workflow_dispatch:
@@ -404,20 +404,19 @@ jobs:
               [0:v]scale=1312:736,\
               crop=w=1280:h=712:x=16:y=24,\
               pad=1280:720:0:8:color=black,\
-              eq=brightness=-0.04:contrast=1.06:saturation=1.10,\
+              eq=brightness=-0.03:contrast=1.08:saturation=1.14,\
               split=2[top_raw][bot_raw];\
-              [top_raw]crop=1280:360:0:0,colorchannelmixer=rr=1.14:rg=0.06:rb=0.00:gr=0.04:gg=1.04:gb=0.00:br=0.00:bg=0.02:bb=0.88[top_rgb];\
-              [bot_raw]crop=1280:360:0:360,colorchannelmixer=rr=0.88:rg=0.02:rb=0.06:gr=0.02:gg=1.06:gb=0.08:br=0.04:bg=0.08:bb=1.14[bot_rgb];\
+              [top_raw]crop=1280:360:0:0,colorchannelmixer=rr=1.24:rg=0.08:rb=0.00:gr=0.05:gg=1.06:gb=0.00:br=0.00:bg=0.02:bb=0.80[top_rgb];\
+              [bot_raw]crop=1280:360:0:360,colorchannelmixer=rr=0.80:rg=0.02:rb=0.08:gr=0.02:gg=1.10:gb=0.10:br=0.04:bg=0.10:bb=1.24[bot_rgb];\
               [top_rgb][bot_rgb]vstack,\
               drawbox=x='mod(120+t*55,1260)':y='110+50*sin(t*0.6+0.0)':w=4:h=4:color=white@0.004:t=fill,\
               drawbox=x='mod(340+t*65,1260)':y='210+50*sin(t*0.6+1.2)':w=4:h=4:color=white@0.004:t=fill,\
               drawbox=x='mod(560+t*50,1260)':y='320+50*sin(t*0.6+2.4)':w=4:h=4:color=white@0.004:t=fill,\
               drawbox=x='mod(780+t*70,1260)':y='430+50*sin(t*0.6+3.6)':w=4:h=4:color=white@0.004:t=fill,\
               drawbox=x='mod(1000+t*60,1260)':y='540+50*sin(t*0.6+4.8)':w=4:h=4:color=white@0.004:t=fill,\
-              drawbox=x=0:y=668:w=1280:h=34:color=black@0.76:t=fill,\
-              drawbox=x=0:y=668:w=1280:h=2:color=cyan@0.55:t=fill,\
-              drawbox=x=0:y=700:w=1280:h=2:color=0xFFBF00@0.45:t=fill,\
-              drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='STREAMX BROADCAST STUDIO  •  HIGH-DEFINITION STREAMING  •  VISIT WWW.STREAMX.WEBSITE FOR MORE STREAMS':x='w-mod(t*135\,w+text_w)':y=678:fontsize=15:fontcolor='white@0.98',\
+              drawbox=x=0:y=694:w=1280:h=26:color=0x4DA6FF@0.38:t=fill,\
+              drawbox=x=0:y=694:w=1280:h=2:color=0x99CCFF@0.65:t=fill,\
+              drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='STREAMX BROADCAST STUDIO  •  HIGH-DEFINITION STREAMING  •  VISIT WWW.STREAMX.WEBSITE FOR MORE STREAMS':x='w-mod(t*135\,w+text_w)':y=702:fontsize=12:fontcolor='white@0.98',\
               drawbox=x=0:y=0:w=1280:h=4:color=white@0.22:t=fill,\
               drawbox=x=0:y=716:w=1280:h=4:color=white@0.22:t=fill,\
               drawbox=x=0:y=0:w=4:h=720:color=white@0.22:t=fill,\
