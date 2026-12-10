@@ -1,4 +1,4 @@
-name: Stream Direct Link to Facebook (Center Split Edge + Micro-Scale)
+name: Stream Direct Link to Facebook (Fast 15fps + Split Edge)
 
 on:
   workflow_dispatch:
@@ -127,9 +127,9 @@ jobs:
                     try { window._hlsInstance.destroy(); } catch (e) {}
                   }
                   const hls = new window.Hls({
-                    enableWorker: true,
+                    enableWorker: false,
                     lowLatencyMode: true,
-                    backBufferLength: 10
+                    backBufferLength: 6
                   });
                   window._hlsInstance = hls;
                   hls.loadSource(srcUrl);
@@ -230,7 +230,7 @@ jobs:
               }
             }
 
-            await new Promise((r) => setTimeout(r, 8000));
+            await new Promise((r) => setTimeout(r, 6000));
             await monitorPlayback();
             setInterval(monitorPlayback, 10000);
 
@@ -239,7 +239,7 @@ jobs:
           EOF
 
           node launch.js > launch.log 2>&1 &
-          sleep 30
+          sleep 25
           echo "=== LAUNCH.JS LOGS ==="
           cat launch.log || true
           echo "======================"
@@ -248,53 +248,34 @@ jobs:
           #!/usr/bin/env bash
           while true; do
             ffmpeg -y \
-              -thread_queue_size 1024 \
-              -f x11grab -draw_mouse 0 -use_wallclock_as_timestamps 1 -framerate 22 -video_size 1280x720 -i :99.0 \
-              -thread_queue_size 1024 \
+              -thread_queue_size 256 \
+              -f x11grab -draw_mouse 0 -use_wallclock_as_timestamps 1 -framerate 15 -video_size 1280x720 -i :99.0 \
+              -thread_queue_size 256 \
               -f pulse -use_wallclock_as_timestamps 1 -i virtual_speaker.monitor \
               -loop 1 -i logo.jpg \
               -filter_complex "\
-              [0:v]scale=1324:734,\
-              crop=w=1280:h=712:x=22:y=22,\
+              [0:v]scale=1300:724,\
+              crop=w=1280:h=712:x=10:y=12,\
               pad=1280:720:0:8:color=black,\
               eq=brightness=-0.03:contrast=1.08:saturation=1.14,\
               split=2[left_in][right_in];\
-              [left_in]crop=638:716:0:2,pad=640:720:0:2:color=black,colorchannelmixer=rr=1.14:rg=0.05:rb=0.00:gr=0.04:gg=1.04:gb=0.00:br=0.00:bg=0.02:bb=0.88[l_frame];\
-              [right_in]crop=638:716:642:2,pad=640:720:2:2:color=black,colorchannelmixer=rr=0.88:rg=0.02:rb=0.06:gr=0.02:gg=1.06:gb=0.08:br=0.04:bg=0.08:bb=1.14[r_frame];\
+              [left_in]crop=640:720:0:0,colorchannelmixer=rr=1.16:rg=0.06:rb=0.00:gr=0.04:gg=1.05:gb=0.00:br=0.00:bg=0.02:bb=0.86[l_frame];\
+              [right_in]crop=640:720:640:0,colorchannelmixer=rr=0.86:rg=0.02:rb=0.08:gr=0.02:gg=1.08:gb=0.10:br=0.04:bg=0.08:bb=1.18[r_frame];\
               [l_frame][r_frame]hstack,\
-              drawbox=x=638:y=0:w=2:h=720:color=white@0.25:t=fill,\
-              drawbox=x=640:y=0:w=2:h=720:color=black@0.45:t=fill,\
-              drawbox=x='mod(120+t*55,1260)':y='110+50*sin(t*0.6+0.0)':w=4:h=4:color=white@0.004:t=fill,\
-              drawbox=x='mod(340+t*65,1260)':y='210+50*sin(t*0.6+1.2)':w=4:h=4:color=white@0.004:t=fill,\
-              drawbox=x='mod(560+t*50,1260)':y='320+50*sin(t*0.6+2.4)':w=4:h=4:color=white@0.004:t=fill,\
-              drawbox=x='mod(780+t*70,1260)':y='430+50*sin(t*0.6+3.6)':w=4:h=4:color=white@0.004:t=fill,\
-              drawbox=x='mod(1000+t*60,1260)':y='540+50*sin(t*0.6+4.8)':w=4:h=4:color=white@0.004:t=fill,\
+              drawbox=x=639:y=0:w=2:h=720:color=white@0.28:t=fill,\
               drawbox=x=0:y=694:w=1280:h=26:color=0x4DA6FF@0.38:t=fill,\
-              drawbox=x=0:y=694:w=1280:h=2:color=0x99CCFF@0.65:t=fill,\
-              drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='STREAMX BROADCAST STUDIO  •  HIGH-DEFINITION STREAMING  •  VISIT WWW.STREAMX.WEBSITE FOR MORE STREAMS':x='w-mod(t*135\,w+text_w)':y=702:fontsize=12:fontcolor='white@0.98',\
-              drawbox=x=0:y=0:w=1280:h=4:color=white@0.22:t=fill,\
-              drawbox=x=0:y=716:w=1280:h=4:color=white@0.22:t=fill,\
-              drawbox=x=0:y=0:w=4:h=720:color=white@0.22:t=fill,\
-              drawbox=x=1276:y=0:w=4:h=720:color=white@0.22:t=fill,\
-              drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='STREAMX LIVE':x='(w-text_w)/2+110*sin(t*0.35)':y='(h-text_h)/2-35+45*cos(t*0.28)':fontsize=26:fontcolor=white@0.26[v_base];\
+              drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='STREAMX BROADCAST STUDIO  •  HIGH-DEFINITION STREAMING  •  VISIT WWW.STREAMX.WEBSITE FOR MORE STREAMS':x='w-mod(t*135\,w+text_w)':y=702:fontsize=12:fontcolor='white@0.98'[v_base];\
               [2:v]scale=180:82:force_original_aspect_ratio=decrease,pad=180:82:(ow-iw)/2:(oh-ih)/2:color=black@0.0,format=rgba[logo_scaled];\
               [v_base][logo_scaled]overlay=x=1085:y=14:shortest=1[v];\
-              anoisesrc=color=brown:amplitude=0.018:sample_rate=44100,lowpass=f=650,asetpts=PTS-STARTPTS[bg_soft];\
               [1:a]highpass=f=65,lowpass=f=1850,\
-              equalizer=f=320:width_type=q:w=1.2:g=-2.5,\
-              equalizer=f=2400:width_type=q:w=1.4:g=2.2,\
-              bass=g=10:f=95:w=0.9,\
-              stereotools=mlev=0.95:slev=1.08,\
               asetrate=44100*0.66,atempo=1.25,atempo=1.21,\
-              adelay=18|34:all=0,\
               aecho=0.8:0.75:320|460:0.55|0.45,\
-              aresample=44100:async=1000:min_comp=0.01:first_pts=0,asetpts=PTS-STARTPTS[main_a];\
-              [main_a][bg_soft]amix=inputs=2:weights='1 0.035':duration=shortest:dropout_transition=3,asetpts=PTS-STARTPTS[a]" \
+              aresample=44100:async=1000:min_comp=0.01:first_pts=0,asetpts=PTS-STARTPTS[a]" \
               -map "[v]" -map "[a]" \
-              -r 22 \
+              -r 15 \
               -fps_mode cfr \
               -threads 2 \
-              -c:v libx264 -preset ultrafast -tune zerolatency -pix_fmt yuv420p -r 22 -g 44 -keyint_min 44 -sc_threshold 0 -b:v 1150k -minrate 1050k -maxrate 1400k -bufsize 2200k \
+              -c:v libx264 -preset ultrafast -tune zerolatency -pix_fmt yuv420p -r 15 -g 30 -keyint_min 30 -sc_threshold 0 -b:v 1050k -minrate 1000k -maxrate 1250k -bufsize 1800k \
               -max_muxing_queue_size 4096 \
               -c:a aac -b:a 112k -ar 44100 -ac 2 \
               -user_agent "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36" \
