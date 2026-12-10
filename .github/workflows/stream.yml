@@ -1,4 +1,4 @@
-name: Stream Direct M3U8 to Facebook (Direct FFmpeg)
+name: Stream Direct M3U8 to Facebook (Stable Reconnect + Clean Audio)
 
 on:
   workflow_dispatch:
@@ -27,11 +27,12 @@ jobs:
           #!/usr/bin/env bash
           STREAM_URL="https://tvsen5.aynaott.com/Tndtrtnudrnurtmu/index.m3u8"
           while true; do
-            ffmpeg -y \
+            ffmpeg -y -hide_banner -loglevel warning -stats \
               -user_agent "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36" \
-              -reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5 \
+              -rw_timeout 15000000 \
+              -reconnect 1 -reconnect_streamed 1 -reconnect_on_network_error 1 -reconnect_on_http_error 4xx,5xx -reconnect_delay_max 5 \
               -i "${STREAM_URL}" \
-              -loop 1 -i logo.jpg \
+              -loop 1 -framerate 22 -i logo.jpg \
               -filter_complex "\
               [0:v]scale=1304:728,\
               crop=w=1280:h=720:x=12:y=8,\
@@ -40,14 +41,13 @@ jobs:
               drawbox=x=639:y=0:w=2:h=720:color=white@0.28:t=fill,\
               drawbox=x=0:y=694:w=1280:h=26:color=0x4DA6FF@0.38:t=fill,\
               drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='STREAMX BROADCAST STUDIO  •  HIGH-DEFINITION STREAMING  •  VISIT WWW.STREAMX.WEBSITE FOR MORE STREAMS':x='w-mod(t*135\,w+text_w)':y=702:fontsize=12:fontcolor='white@0.98'[v_base];\
-              [1:v]scale=180:82:force_original_aspect_ratio=decrease,pad=180:82:(ow-iw)/2:(oh-ih)/2:color=black@0.0,format=rgba[logo_scaled];\
+              [1:v]scale=180:82:force_original_aspect_ratio=decrease,pad=180:82:(ow-iw)/2:(oh-ih)/2:color=black@0.0,format=yuva420p[logo_scaled];\
               [v_base][logo_scaled]overlay=x=1085:y=14:shortest=1[v];\
               [0:a]highpass=f=65,lowpass=f=1850,\
               asetrate=44100*0.66,atempo=1.25,atempo=1.21,\
-              aecho=0.8:0.75:320|460:0.55|0.45,\
+              aecho=0.6:0.45:320|460:0.4|0.3,\
               aresample=44100:async=1000:min_comp=0.01:first_pts=0,asetpts=PTS-STARTPTS[a]" \
               -map "[v]" -map "[a]" \
-              -r 22 \
               -fps_mode cfr \
               -threads 2 \
               -c:v libx264 -preset ultrafast -tune zerolatency -pix_fmt yuv420p -r 22 -g 44 -keyint_min 44 -sc_threshold 0 -b:v 1150k -minrate 1050k -maxrate 1400k -bufsize 2200k \
@@ -56,7 +56,7 @@ jobs:
               -rtmp_live live \
               -flvflags no_duration_filesize \
               -f flv "rtmps://live-api-s.facebook.com:443/rtmp/${{ secrets.FB_KEY }}" || true
-            WAIT_SEC=$((3 + RANDOM % 4))
+            WAIT_SEC=$((2 + RANDOM % 3))
             echo "Stream ended or dropped, reconnecting in ${WAIT_SEC}s..."
             sleep "${WAIT_SEC}"
           done
