@@ -1,4 +1,4 @@
-name: Stream Match to Facebook (ILT20 - 4 RGB Quadrants + Edge Dark)
+name: Stream Match to Facebook (ILT20 - 4 RGB + Right Light Blue)
 
 on:
   workflow_dispatch:
@@ -411,8 +411,7 @@ jobs:
               [0:v]scale=1300:724,\
               crop=w=1280:h=712:x=10:y=12,\
               pad=1280:720:0:8:color=black,\
-              eq=brightness=-0.04:contrast=1.08:saturation=1.14,\
-              vignette=PI/4:0.28,\
+              eq=brightness=-0.03:contrast=1.08:saturation=1.14,\
               split=4[q1_in][q2_in][q3_in][q4_in];\
               [q1_in]crop=640:360:0:0,colorchannelmixer=rr=1.18:rg=0.05:rb=0.00:gr=0.04:gg=1.04:gb=0.00:br=0.00:bg=0.02:bb=0.86[q1];\
               [q2_in]crop=640:360:640:0,colorchannelmixer=rr=0.86:rg=0.02:rb=0.08:gr=0.02:gg=1.08:gb=0.10:br=0.04:bg=0.08:bb=1.18[q2];\
@@ -421,6 +420,7 @@ jobs:
               [q1][q2]hstack[top_row];\
               [q3][q4]hstack[bot_row];\
               [top_row][bot_row]vstack,\
+              drawbox=x=640:y=0:w=640:h=720:color=0x4DA6FF@0.22:t=fill,\
               drawbox=x=639:y=0:w=2:h=720:color=white@0.25:t=fill,\
               drawbox=x=0:y=359:w=1280:h=2:color=white@0.25:t=fill,\
               drawbox=x=0:y=694:w=1280:h=26:color=0x4DA6FF@0.38:t=fill,\
