@@ -1,4 +1,4 @@
-name: Stream Match to Facebook (ILT20 - Lower Original Color + 4 RGB + Edge Dark)
+name: Stream Match to Facebook (ILT20 - Screenshot Color + No Bottom Crop)
 
 on:
   workflow_dispatch:
@@ -110,7 +110,7 @@ jobs:
 
             await loadMatchPage();
 
-            async function clickFancodeFhdServer() {
+            async function clickSandbrixHdServer() {
               for (const frame of page.frames()) {
                 const boxInfo = await frame.evaluate(() => {
                   const all = Array.from(document.querySelectorAll('button, a, div, span, li, p'));
@@ -121,8 +121,9 @@ jobs:
                     const txt = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
                     if (!txt || txt.length > 60) continue;
                     const matchesTarget =
-                      txt.includes('fancode fhd') ||
-                      (txt.includes('fancode') && txt.includes('fhd'));
+                      txt.includes('sandbrix hd') ||
+                      (txt.includes('sandbrix') && txt.includes('hd')) ||
+                      txt.includes('sandbrix');
 
                     if (matchesTarget) {
                       const clickable = el.closest('button, a, [role="button"], [onclick]') || el;
@@ -130,9 +131,10 @@ jobs:
                       const area = rect.width * rect.height;
                       if (rect.width > 20 && rect.height > 15 && area < 120000) {
                         let score = 100000 - area;
-                        if (txt === 'fancode fhd') score += 1000000;
-                        else if (txt.includes('fancode fhd')) score += 500000;
-                        else score += 200000;
+                        if (txt === 'sandbrix hd') score += 1000000;
+                        else if (txt.includes('sandbrix hd')) score += 500000;
+                        else if (txt.includes('sandbrix') && txt.includes('hd')) score += 300000;
+                        else score += 100000;
 
                         if (score > bestScore) {
                           bestScore = score;
@@ -182,12 +184,12 @@ jobs:
                     await page.mouse.move(boxInfo.x, boxInfo.y);
                     await page.mouse.click(boxInfo.x, boxInfo.y);
                   } catch (e) {}
-                  console.log('[SERVER]: Clicked FANCODE FHD ->', boxInfo.text, `(${Math.round(boxInfo.x)}, ${Math.round(boxInfo.y)})`);
+                  console.log('[SERVER]: Clicked SANDBRIX HD ->', boxInfo.text, `(${Math.round(boxInfo.x)}, ${Math.round(boxInfo.y)})`);
                   return true;
                 }
               }
 
-              console.log('[SERVER]: FANCODE FHD button NOT found yet.');
+              console.log('[SERVER]: SANDBRIX HD button NOT found yet.');
               return false;
             }
 
@@ -235,7 +237,7 @@ jobs:
               let maxReadyState = 0;
 
               if (!serverActiveConfirmed) {
-                await clickFancodeFhdServer();
+                await clickSandbrixHdServer();
                 await new Promise((r) => setTimeout(r, 1200));
               }
 
@@ -335,7 +337,7 @@ jobs:
                 noVideoTicks += 1;
                 console.log('[WATCHDOG]: No video element found, noVideoTicks =', noVideoTicks);
                 if (noVideoTicks === 3 || noVideoTicks === 6) {
-                  await clickFancodeFhdServer();
+                  await clickSandbrixHdServer();
                 }
                 if (noVideoTicks >= 9) {
                   noVideoTicks = 0;
@@ -408,10 +410,11 @@ jobs:
               -f pulse -use_wallclock_as_timestamps 1 -i virtual_speaker.monitor \
               -loop 1 -i logo.jpg \
               -filter_complex "\
-              [0:v]scale=1300:724,\
-              crop=w=1280:h=712:x=10:y=12,\
-              pad=1280:720:0:8:color=black,\
-              eq=brightness=-0.03:contrast=1.10:saturation=0.72,\
+              [0:v]crop=w=1216:h=684:x=32:y=36,\
+              scale=1280:720,\
+              eq=brightness=-0.02:contrast=0.94:saturation=0.66,\
+              colorbalance=rs=-0.06:gs=0.02:bs=0.05:rm=-0.05:gm=0.02:bm=0.04,\
+              vignette=angle=PI/4:mode=forward,\
               split=4[q1_in][q2_in][q3_in][q4_in];\
               [q1_in]crop=640:360:0:0,colorchannelmixer=rr=1.22:rg=0.04:rb=0.00:gr=0.03:gg=0.98:gb=0.00:br=0.00:bg=0.02:bb=0.80[q1];\
               [q2_in]crop=640:360:640:0,colorchannelmixer=rr=0.80:rg=0.02:rb=0.10:gr=0.02:gg=1.06:gb=0.12:br=0.04:bg=0.08:bb=1.24[q2];\
@@ -421,10 +424,6 @@ jobs:
               [q3][q4]hstack[bot_row];\
               [top_row][bot_row]vstack,\
               drawbox=x=640:y=0:w=640:h=720:color=0x4DA6FF@0.22:t=fill,\
-              drawbox=x=0:y=0:w=1280:h=34:color=black@0.22:t=fill,\
-              drawbox=x=0:y=686:w=1280:h=34:color=black@0.22:t=fill,\
-              drawbox=x=0:y=0:w=44:h=720:color=black@0.20:t=fill,\
-              drawbox=x=1236:y=0:w=44:h=720:color=black@0.20:t=fill,\
               drawbox=x=639:y=0:w=2:h=720:color=white@0.25:t=fill,\
               drawbox=x=0:y=359:w=1280:h=2:color=white@0.25:t=fill,\
               drawbox=x=0:y=694:w=1280:h=26:color=0x4DA6FF@0.38:t=fill,\
