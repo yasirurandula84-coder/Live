@@ -1,4 +1,4 @@
-name: Stream Match to Facebook (FANCODE FHD Fullscreen - No Extra Play Click)
+name: Stream Match to Facebook (Fast Stall Recovery + Synced Audio - 22fps)
 
 on:
   workflow_dispatch:
@@ -78,6 +78,8 @@ jobs:
 
             const page = await browser.newPage();
             await page.setViewport({ width: 1280, height: 720 });
+            page.setDefaultTimeout(25000);
+            page.setDefaultNavigationTimeout(35000);
 
             page.on('console', (msg) => {
               console.log('[PAGE CONSOLE]:', msg.text());
@@ -242,7 +244,7 @@ jobs:
                   } catch (e) {}
                   serverClickedOnce = true;
                   console.log('[SERVER]: Clicked FANCODE FHD ->', boxInfo.text, `(${Math.round(boxInfo.x)}, ${Math.round(boxInfo.y)})`);
-                  await new Promise((r) => setTimeout(r, 800));
+                  await new Promise((r) => setTimeout(r, 700));
                   await applyFullscreenLayout();
                   return true;
                 }
@@ -257,13 +259,15 @@ jobs:
               serverClickedOnce = false;
               try {
                 await page.goto(TARGET_URL, {
-                  waitUntil: 'networkidle2',
-                  timeout: 60000
+                  waitUntil: 'domcontentloaded',
+                  timeout: 35000
                 });
                 console.log('Loaded URL:', page.url());
+                await new Promise((r) => setTimeout(r, 1500));
                 await clickFancodeFhdServer();
               } catch (e) {
                 console.log('Navigation error:', e.message);
+                await clickFancodeFhdServer().catch(() => {});
               }
             }
 
@@ -271,93 +275,111 @@ jobs:
 
             let lastProgressTime = -1;
             let stuckTicks = 0;
+            let isRecovering = false;
 
             async function monitorServerFullscreen() {
-              if (!serverClickedOnce) {
-                await clickFancodeFhdServer();
-              }
+              if (isRecovering) return;
+              isRecovering = true;
 
-              await applyFullscreenLayout();
+              try {
+                if (!serverClickedOnce) {
+                  await clickFancodeFhdServer();
+                }
 
-              const frames = page.frames();
-              let maxCurrentTime = -1;
-              let maxReadyState = 0;
-              let totalVideos = 0;
+                await applyFullscreenLayout();
 
-              for (let i = 0; i < frames.length; i++) {
-                const info = await frames[i].evaluate((frameIdx) => {
-                  const videos = Array.from(document.querySelectorAll('video'));
-                  return {
-                    frameIdx,
-                    videos: videos.length,
-                    paused: videos.map((v) => v.paused),
-                    currentTimes: videos.map((v) => Number((v.currentTime || 0).toFixed(2))),
-                    readyStates: videos.map((v) => v.readyState)
-                  };
-                }, i).catch((e) => ({ frameIdx: i, err: e.message }));
+                const frames = page.frames();
+                let maxCurrentTime = -1;
+                let maxReadyState = 0;
+                let totalVideos = 0;
 
-                console.log('[PLAYER SYNC]:', JSON.stringify(info));
+                for (let i = 0; i < frames.length; i++) {
+                  const info = await frames[i].evaluate((frameIdx) => {
+                    const videos = Array.from(document.querySelectorAll('video'));
+                    return {
+                      frameIdx,
+                      videos: videos.length,
+                      paused: videos.map((v) => v.paused),
+                      currentTimes: videos.map((v) => Number((v.currentTime || 0).toFixed(2))),
+                      readyStates: videos.map((v) => v.readyState)
+                    };
+                  }, i).catch((e) => ({ frameIdx: i, err: e.message }));
 
-                if (info && info.videos > 0) {
-                  totalVideos += info.videos;
-                  for (const ct of info.currentTimes || []) {
-                    if (ct > maxCurrentTime) maxCurrentTime = ct;
-                  }
-                  for (const rs of info.readyStates || []) {
-                    if (rs > maxReadyState) maxReadyState = rs;
+                  console.log('[PLAYER SYNC]:', JSON.stringify(info));
+
+                  if (info && info.videos > 0) {
+                    totalVideos += info.videos;
+                    for (const ct of info.currentTimes || []) {
+                      if (ct > maxCurrentTime) maxCurrentTime = ct;
+                    }
+                    for (const rs of info.readyStates || []) {
+                      if (rs > maxReadyState) maxReadyState = rs;
+                    }
                   }
                 }
-              }
 
-              if (totalVideos === 0 && !serverClickedOnce) {
-                await clickFancodeFhdServer();
-                return;
-              }
-
-              if (maxCurrentTime >= 0) {
-                if (Math.abs(maxCurrentTime - lastProgressTime) < 0.1) {
+                if (totalVideos === 0) {
                   stuckTicks += 1;
-                  console.log('[WATCHDOG]: Stream stalled, stuckTicks =', stuckTicks, 'readyState =', maxReadyState);
-                } else {
-                  stuckTicks = 0;
-                  lastProgressTime = maxCurrentTime;
+                  if (stuckTicks === 2 || stuckTicks === 4) {
+                    await clickFancodeFhdServer();
+                  } else if (stuckTicks >= 6) {
+                    stuckTicks = 0;
+                    await loadMatchPage();
+                  }
+                  return;
                 }
 
-                if (stuckTicks === 3 || stuckTicks === 6) {
-                  for (const frame of page.frames()) {
-                    await frame.evaluate(() => {
-                      document.querySelectorAll('video').forEach((v) => {
-                        try {
-                          if (v.buffered && v.buffered.length > 0) {
-                            const end = v.buffered.end(v.buffered.length - 1);
-                            if (end - v.currentTime > 1.0 && end - v.currentTime < 12) {
-                              v.currentTime = Math.max(0, end - 0.4);
-                            }
-                          }
-                        } catch (e) {}
-                        v.play().catch(() => {});
-                      });
-                    }).catch(() => {});
+                if (maxCurrentTime >= 0) {
+                  if (Math.abs(maxCurrentTime - lastProgressTime) < 0.15) {
+                    stuckTicks += 1;
+                    console.log('[WATCHDOG]: Stream stalled, stuckTicks =', stuckTicks, 'readyState =', maxReadyState);
+                  } else {
+                    stuckTicks = 0;
+                    lastProgressTime = maxCurrentTime;
                   }
-                } else if (stuckTicks >= 10) {
-                  console.log('[WATCHDOG]: Stream stalled too long, reloading match page...');
-                  stuckTicks = 0;
-                  lastProgressTime = -1;
-                  await loadMatchPage();
+
+                  if (stuckTicks === 2) {
+                    console.log('[WATCHDOG]: Re-triggering FANCODE FHD & nudging to live edge...');
+                    await clickFancodeFhdServer();
+                    for (const frame of page.frames()) {
+                      await frame.evaluate(() => {
+                        document.querySelectorAll('video').forEach((v) => {
+                          try {
+                            if (v.buffered && v.buffered.length > 0) {
+                              const end = v.buffered.end(v.buffered.length - 1);
+                              if (end - v.currentTime > 1.0 && end - v.currentTime < 12) {
+                                v.currentTime = Math.max(0, end - 0.35);
+                              }
+                            }
+                          } catch (e) {}
+                          v.muted = false;
+                          v.volume = 1.0;
+                          v.play().catch(() => {});
+                        });
+                      }).catch(() => {});
+                    }
+                  } else if (stuckTicks >= 5) {
+                    console.log('[WATCHDOG]: Fast reload of match page...');
+                    stuckTicks = 0;
+                    lastProgressTime = -1;
+                    await loadMatchPage();
+                  }
                 }
+              } finally {
+                isRecovering = false;
               }
             }
 
-            await new Promise((r) => setTimeout(r, 8000));
+            await new Promise((r) => setTimeout(r, 6000));
             await monitorServerFullscreen();
-            setInterval(monitorServerFullscreen, 10000);
+            setInterval(monitorServerFullscreen, 5000);
 
             await new Promise(() => {});
           })();
           EOF
 
           node launch.js > launch.log 2>&1 &
-          sleep 30
+          sleep 22
           echo "=== LAUNCH.JS LOGS ==="
           cat launch.log || true
           echo "======================"
@@ -367,9 +389,9 @@ jobs:
           FONT="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
           while true; do
             ffmpeg -y \
-              -thread_queue_size 256 \
+              -thread_queue_size 128 \
               -f x11grab -draw_mouse 0 -use_wallclock_as_timestamps 1 -framerate 22 -video_size 1280x720 -i :99.0 \
-              -thread_queue_size 256 \
+              -thread_queue_size 128 \
               -f pulse -use_wallclock_as_timestamps 1 -i virtual_speaker.monitor \
               -loop 1 -i logo.jpg \
               -loop 1 -i avatar.img \
@@ -420,14 +442,14 @@ jobs:
               [v_with_avatar][top_right_logo]overlay=x=766:y=84:shortest=1,setpts=PTS-STARTPTS[v];\
               [1:a]highpass=f=65,lowpass=f=1850,\
               asetrate=44100*0.66,atempo=1.25,atempo=1.21,\
-              aecho=0.8:0.75:320|460:0.55|0.45,\
-              aresample=44100:async=1:min_comp=0.005:first_pts=0,asetpts=PTS-STARTPTS[a]" \
+              aecho=0.8:0.75:240|360:0.5:0.4,\
+              aresample=44100:async=1:first_pts=0,asetpts=PTS-STARTPTS[a]" \
               -map "[v]" -map "[a]" \
               -r 22 \
               -fps_mode cfr \
               -threads 2 \
               -c:v libx264 -preset ultrafast -tune zerolatency -pix_fmt yuv420p -r 22 -g 44 -keyint_min 44 -sc_threshold 0 -b:v 1150k -minrate 1050k -maxrate 1400k -bufsize 2200k \
-              -max_muxing_queue_size 4096 \
+              -max_muxing_queue_size 2048 \
               -c:a aac -b:a 112k -ar 44100 -ac 2 \
               -user_agent "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36" \
               -rtmp_live live \
