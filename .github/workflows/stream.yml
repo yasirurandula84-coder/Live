@@ -1,4 +1,4 @@
-name: Stream Match to Facebook (Streamer Avatar + Bottom Blue Ticker + Top-Right Logo)
+name: Stream Match to Facebook (hero-split.webp Avatar - 22fps)
 
 on:
   workflow_dispatch:
@@ -44,6 +44,15 @@ jobs:
 
           curl -fsSL "https://raw.githubusercontent.com/yasirurandula84-coder/Live/refs/heads/main/1793782216727.jpg" -o logo.jpg || \
             ffmpeg -y -f lavfi -i color=c=black:s=420x84:d=1 -frames:v 1 logo.jpg
+
+          AVATAR_URL="https://raw.githubusercontent.com/yasirurandula84-coder/Live/refs/heads/main/hero-split.webp"
+          if curl -fsSL "$AVATAR_URL" -o avatar.img && [ -s avatar.img ]; then
+            echo "Downloaded hero-split.webp avatar."
+          else
+            ffmpeg -y -f lavfi -i color=c=0x102C54:s=250x210:d=1 \
+              -vf "drawbox=x=14:y=12:w=74:h=18:color=0xEF4444@1.0:t=fill,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='LIVE':x=34:y=16:fontsize=11:fontcolor=white,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='STREAMX HOST':x=58:y=96:fontsize=18:fontcolor=white,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='STUDIO CAM':x=82:y=124:fontsize=13:fontcolor=0x93C5FD" \
+              -frames:v 1 avatar.img
+          fi
 
           cat << 'EOF' > launch.js
           const puppeteer = require('puppeteer');
@@ -257,26 +266,22 @@ jobs:
               -thread_queue_size 256 \
               -f pulse -use_wallclock_as_timestamps 1 -i virtual_speaker.monitor \
               -loop 1 -i logo.jpg \
+              -loop 1 -i avatar.img \
               -filter_complex "\
               color=c=0x09162B:s=1280x720:r=22[bg];\
-              color=c=0x102C54:s=250x210:r=22,\
-              drawbox=x=12:y=10:w=82:h=16:color=0xEF4444@1.0:t=fill,\
-              drawtext=fontfile=${FONT}:text='ON AIR':x=22:y=13:fontsize=11:fontcolor=white,\
-              drawbox=x=75:y=38:w=100:h=100:color=0x1D4ED8@0.95:t=fill,\
-              drawbox=x=92:y=52:w=66:h=58:color=0xFDE68A@1.0:t=fill,\
-              drawbox=x=104:y=68:w=12:h=10:color=0x0F172A@1.0:t=fill,\
-              drawbox=x=134:y=68:w=12:h=10:color=0x0F172A@1.0:t=fill,\
-              drawbox=x=114:y=88:w=22:h=7:color=0x991B1B@1.0:t=fill,\
-              drawbox=x=65:y=62:w=12:h=34:color=0x06B6D4@1.0:t=fill,\
-              drawbox=x=173:y=62:w=12:h=34:color=0x06B6D4@1.0:t=fill,\
-              drawbox=x=52:y=142:w=146:h=54:color=0x2563EB@1.0:t=fill,\
-              drawbox=x=98:y=142:w=54:h=54:color=0xFFB800@1.0:t=fill,\
-              drawtext=fontfile=${FONT}:text='HOST // STREAMX':x=72:y=198:fontsize=11:fontcolor=0x93C5FD[avatar_card];\
               [0:v]crop=w=1224:h=688:x=28:y=32,\
               scale=924:556,\
-              eq=brightness=0.03:contrast=0.98:saturation=0.74:gamma=1.02,\
+              eq=brightness=0.03:contrast=0.98:saturation=0.76:gamma=1.02,\
               hue=h=2:s=1.0,\
-              noise=alls=2:allf=t[match_v];\
+              noise=alls=2:allf=t,\
+              split=4[q1_in][q2_in][q3_in][q4_in];\
+              [q1_in]crop=462:278:0:0,colorchannelmixer=rr=1.04:rg=0.01:rb=0.00:gr=0.01:gg=1.01:gb=0.00:br=0.00:bg=0.01:bb=0.98[q1];\
+              [q2_in]crop=462:278:462:0,colorchannelmixer=rr=0.98:rg=0.01:rb=0.02:gr=0.01:gg=1.01:gb=0.02:br=0.01:bg=0.01:bb=1.04[q2];\
+              [q3_in]crop=462:278:0:278,colorchannelmixer=rr=0.98:rg=0.02:rb=0.01:gr=0.01:gg=1.05:gb=0.01:br=0.01:bg=0.01:bb=0.98[q3];\
+              [q4_in]crop=462:278:462:278,colorchannelmixer=rr=1.02:rg=0.01:rb=0.02:gr=0.01:gg=0.99:gb=0.01:br=0.02:bg=0.01:bb=1.04[q4];\
+              [q1][q2][q3][q4]xstack=inputs=4:layout=0_0|462_0|0_278|462_278,\
+              drawbox=x=461:y=0:w=1:h=556:color=white@0.03:t=fill,\
+              drawbox=x=0:y=277:w=924:h=1:color=white@0.03:t=fill[match_v];\
               [bg][match_v]overlay=x=16:y=78:shortest=1[stage1];\
               [stage1]\
               drawbox=x=16:y=42:w=924:h=32:color=0x0D2447@0.95:t=fill,\
@@ -300,10 +305,10 @@ jobs:
               drawbox=x=0:y=646:w=1280:h=30:color=0x0D2447@0.98:t=fill,\
               drawbox=x=0:y=646:w=200:h=30:color=0x1D4ED8@1.0:t=fill,\
               drawtext=fontfile=${FONT}:text='STREAMX SPORT':x=26:y=654:fontsize=15:fontcolor=white,\
-              drawtext=fontfile=${FONT}:text='STREAMX SPORT BROADCAST  •  LIVE CRICKET STREAMING  •  VISIT WWW.STREAMX.WEBSITE':x='w-mod(t*130\,w+text_w)':y=655:fontsize=14:fontcolor=white,\
               drawbox=x=0:y=680:w=1280:h=40:color=0x4DA6FF@0.22:t=fill,\
               drawtext=fontfile=${FONT}:text='STREAMX BROADCAST STUDIO  •  HIGH-DEFINITION STREAMING  •  VISIT WWW.STREAMX.WEBSITE FOR MORE STREAMS':x='w-mod(t*135\,w+text_w)':y=693:fontsize=13:fontcolor='white@0.98',\
               drawtext=fontfile=${FONT}:text='StreamX Sport':x='60+mod(t*90\,w-tw-120)':y='95+mod(t*50\,h-th-185)':fontsize=22:fontcolor='white@0.35'[v_stage];\
+              [3:v]scale=250:210:force_original_aspect_ratio=decrease,pad=250:210:(ow-iw)/2:(oh-ih)/2:color=0x102C54@1.0,format=rgba[avatar_card];\
               [v_stage][avatar_card]overlay=x=985:y=398:shortest=1[v_with_avatar];\
               [2:v]scale=168:74:force_original_aspect_ratio=decrease,pad=168:74:(ow-iw)/2:(oh-ih)/2:color=0x09162B@0.92,format=rgba[top_right_logo];\
               [v_with_avatar][top_right_logo]overlay=x=766:y=84:shortest=1,setpts=PTS-STARTPTS[v];\
