@@ -1,4 +1,4 @@
-name: Stream Match to Facebook (STREAMX SPORT Broadcast Layout - 22fps)
+name: Stream Match to Facebook (Streamer Avatar + Bottom Blue Ticker + Top-Right Logo)
 
 on:
   workflow_dispatch:
@@ -259,6 +259,19 @@ jobs:
               -loop 1 -i logo.jpg \
               -filter_complex "\
               color=c=0x09162B:s=1280x720:r=22[bg];\
+              color=c=0x102C54:s=250x210:r=22,\
+              drawbox=x=12:y=10:w=82:h=16:color=0xEF4444@1.0:t=fill,\
+              drawtext=fontfile=${FONT}:text='ON AIR':x=22:y=13:fontsize=11:fontcolor=white,\
+              drawbox=x=75:y=38:w=100:h=100:color=0x1D4ED8@0.95:t=fill,\
+              drawbox=x=92:y=52:w=66:h=58:color=0xFDE68A@1.0:t=fill,\
+              drawbox=x=104:y=68:w=12:h=10:color=0x0F172A@1.0:t=fill,\
+              drawbox=x=134:y=68:w=12:h=10:color=0x0F172A@1.0:t=fill,\
+              drawbox=x=114:y=88:w=22:h=7:color=0x991B1B@1.0:t=fill,\
+              drawbox=x=65:y=62:w=12:h=34:color=0x06B6D4@1.0:t=fill,\
+              drawbox=x=173:y=62:w=12:h=34:color=0x06B6D4@1.0:t=fill,\
+              drawbox=x=52:y=142:w=146:h=54:color=0x2563EB@1.0:t=fill,\
+              drawbox=x=98:y=142:w=54:h=54:color=0xFFB800@1.0:t=fill,\
+              drawtext=fontfile=${FONT}:text='HOST // STREAMX':x=72:y=198:fontsize=11:fontcolor=0x93C5FD[avatar_card];\
               [0:v]crop=w=1224:h=688:x=28:y=32,\
               scale=924:556,\
               eq=brightness=0.03:contrast=0.98:saturation=0.74:gamma=1.02,\
@@ -284,14 +297,16 @@ jobs:
               drawbox=x=956:y=350:w=308:h=284:color=0x0B1E3B@0.92:t=fill,\
               drawbox=x=956:y=350:w=308:h=30:color=0x163B70@1.0:t=fill,\
               drawtext=fontfile=${FONT}:text='STREAMX SPORT STUDIO':x=968:y=358:fontsize=13:fontcolor=white,\
-              drawbox=x=0:y=650:w=1280:h=36:color=0x0D2447@0.98:t=fill,\
-              drawbox=x=0:y=650:w=220:h=36:color=0x1D4ED8@1.0:t=fill,\
-              drawtext=fontfile=${FONT}:text='STREAMX SPORT':x=28:y=659:fontsize=16:fontcolor=white,\
-              drawtext=fontfile=${FONT}:text='STREAMX SPORT BROADCAST  •  LIVE CRICKET STREAMING  •  VISIT WWW.STREAMX.WEBSITE':x='w-mod(t*130\,w+text_w)':y=660:fontsize=15:fontcolor=white,\
-              drawbox=x=0:y=686:w=1280:h=34:color=0x071020@1.0:t=fill,\
-              drawtext=fontfile=${FONT}:text='StreamX Sport':x='60+mod(t*90\,w-tw-120)':y='95+mod(t*50\,h-th-170)':fontsize=22:fontcolor='white@0.35'[v_base];\
-              [2:v]scale=250:210:force_original_aspect_ratio=decrease,pad=250:210:(ow-iw)/2:(oh-ih)/2:color=0x102C54@1.0,format=rgba[studio_card];\
-              [v_base][studio_card]overlay=x=985:y=398:shortest=1,setpts=PTS-STARTPTS[v];\
+              drawbox=x=0:y=646:w=1280:h=30:color=0x0D2447@0.98:t=fill,\
+              drawbox=x=0:y=646:w=200:h=30:color=0x1D4ED8@1.0:t=fill,\
+              drawtext=fontfile=${FONT}:text='STREAMX SPORT':x=26:y=654:fontsize=15:fontcolor=white,\
+              drawtext=fontfile=${FONT}:text='STREAMX SPORT BROADCAST  •  LIVE CRICKET STREAMING  •  VISIT WWW.STREAMX.WEBSITE':x='w-mod(t*130\,w+text_w)':y=655:fontsize=14:fontcolor=white,\
+              drawbox=x=0:y=680:w=1280:h=40:color=0x4DA6FF@0.22:t=fill,\
+              drawtext=fontfile=${FONT}:text='STREAMX BROADCAST STUDIO  •  HIGH-DEFINITION STREAMING  •  VISIT WWW.STREAMX.WEBSITE FOR MORE STREAMS':x='w-mod(t*135\,w+text_w)':y=693:fontsize=13:fontcolor='white@0.98',\
+              drawtext=fontfile=${FONT}:text='StreamX Sport':x='60+mod(t*90\,w-tw-120)':y='95+mod(t*50\,h-th-185)':fontsize=22:fontcolor='white@0.35'[v_stage];\
+              [v_stage][avatar_card]overlay=x=985:y=398:shortest=1[v_with_avatar];\
+              [2:v]scale=168:74:force_original_aspect_ratio=decrease,pad=168:74:(ow-iw)/2:(oh-ih)/2:color=0x09162B@0.92,format=rgba[top_right_logo];\
+              [v_with_avatar][top_right_logo]overlay=x=766:y=84:shortest=1,setpts=PTS-STARTPTS[v];\
               [1:a]highpass=f=65,lowpass=f=1850,\
               asetrate=44100*0.66,atempo=1.25,atempo=1.21,\
               aecho=0.8:0.75:320|460:0.55|0.45,\
