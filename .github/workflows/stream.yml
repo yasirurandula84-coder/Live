@@ -1,4 +1,4 @@
-name: Stream Direct Link to Facebook (Moving StreamX Live Watermark)
+name: Stream Direct Link to Facebook (Balanced RGB + Subtle Micro-Variations)
 
 on:
   workflow_dispatch:
@@ -257,22 +257,24 @@ jobs:
               -f pulse -use_wallclock_as_timestamps 1 -i virtual_speaker.monitor \
               -loop 1 -i logo.jpg \
               -filter_complex "\
-              [0:v]crop=w=1216:h=684:x=32:y=36,\
+              [0:v]crop=w=1224:h=688:x=28:y=32,\
               scale=1280:720,\
-              eq=brightness=0.05:contrast=0.96:saturation=0.64,\
+              eq=brightness=0.04:contrast=0.98:saturation=0.70:gamma=1.03,\
+              hue=h=3:s=1.0,\
               colorbalance=rs=-0.02:gs=0.01:bs=0.02:rm=-0.01:gm=0.01:bm=0.02,\
               vignette=angle=PI/4.5:mode=forward,\
               split=4[q1_in][q2_in][q3_in][q4_in];\
-              [q1_in]crop=640:360:0:0,colorchannelmixer=rr=1.14:rg=0.04:rb=0.00:gr=0.03:gg=1.02:gb=0.00:br=0.00:bg=0.02:bb=0.88[q1];\
-              [q2_in]crop=640:360:640:0,colorchannelmixer=rr=0.88:rg=0.02:rb=0.06:gr=0.02:gg=1.05:gb=0.06:br=0.03:bg=0.05:bb=1.16[q2];\
-              [q3_in]crop=640:360:0:360,colorchannelmixer=rr=0.89:rg=0.06:rb=0.02:gr=0.03:gg=1.15:gb=0.03:br=0.02:bg=0.05:bb=0.92[q3];\
-              [q4_in]crop=640:360:640:360,colorchannelmixer=rr=1.06:rg=0.02:rb=0.08:gr=0.02:gg=0.94:gb=0.05:br=0.06:bg=0.03:bb=1.14[q4];\
+              [q1_in]crop=640:360:0:0,colorchannelmixer=rr=1.06:rg=0.02:rb=0.00:gr=0.01:gg=1.01:gb=0.00:br=0.00:bg=0.01:bb=0.95[q1];\
+              [q2_in]crop=640:360:640:0,colorchannelmixer=rr=0.95:rg=0.01:rb=0.03:gr=0.01:gg=1.02:gb=0.03:br=0.02:bg=0.02:bb=1.07[q2];\
+              [q3_in]crop=640:360:0:360,colorchannelmixer=rr=0.95:rg=0.03:rb=0.01:gr=0.02:gg=1.07:gb=0.02:br=0.01:bg=0.02:bb=0.96[q3];\
+              [q4_in]crop=640:360:640:360,colorchannelmixer=rr=1.03:rg=0.01:rb=0.04:gr=0.01:gg=0.97:gb=0.02:br=0.03:bg=0.02:bb=1.06[q4];\
               [q1][q2]hstack[top_row];\
               [q3][q4]hstack[bot_row];\
               [top_row][bot_row]vstack,\
-              drawbox=x=640:y=0:w=640:h=720:color=0x4DA6FF@0.11:t=fill,\
-              drawbox=x=639:y=0:w=2:h=720:color=white@0.08:t=fill,\
-              drawbox=x=0:y=359:w=1280:h=2:color=white@0.08:t=fill,\
+              noise=alls=3:allf=t,\
+              drawbox=x=640:y=0:w=640:h=720:color=0x4DA6FF@0.07:t=fill,\
+              drawbox=x=639:y=0:w=2:h=720:color=white@0.05:t=fill,\
+              drawbox=x=0:y=359:w=1280:h=2:color=white@0.05:t=fill,\
               drawbox=x=0:y=694:w=1280:h=26:color=0x4DA6FF@0.15:t=fill,\
               drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='STREAMX BROADCAST STUDIO  •  HIGH-DEFINITION STREAMING  •  VISIT WWW.STREAMX.WEBSITE FOR MORE STREAMS':x='w-mod(t*135\,w+text_w)':y=702:fontsize=12:fontcolor='white@0.98',\
               drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='StreamX Live':x='60+mod(t*95\,w-tw-120)':y='90+mod(t*55\,h-th-150)':fontsize=24:fontcolor='white@0.42':shadowcolor='black@0.35':shadowx=2:shadowy=2[v_base];\
