@@ -1,4 +1,4 @@
-name: Stream Match to Facebook (Fixed aecho Syntax - 22fps)
+name: Stream Match to Facebook (No Refresh + Lower Audio Lag + Stronger Color Shift - 22fps)
 
 on:
   workflow_dispatch:
@@ -79,7 +79,7 @@ jobs:
             const page = await browser.newPage();
             await page.setViewport({ width: 1280, height: 720 });
             page.setDefaultTimeout(25000);
-            page.setDefaultNavigationTimeout(35000);
+            page.setDefaultNavigationTimeout(45000);
 
             page.on('console', (msg) => {
               console.log('[PAGE CONSOLE]:', msg.text());
@@ -254,13 +254,13 @@ jobs:
               return false;
             }
 
-            async function loadMatchPage() {
-              console.log('Navigating to match stream...');
+            async function loadMatchPageInitial() {
+              console.log('Navigating to match stream (initial load)...');
               serverClickedOnce = false;
               try {
                 await page.goto(TARGET_URL, {
                   waitUntil: 'domcontentloaded',
-                  timeout: 35000
+                  timeout: 45000
                 });
                 console.log('Loaded URL:', page.url());
                 await new Promise((r) => setTimeout(r, 1500));
@@ -271,7 +271,7 @@ jobs:
               }
             }
 
-            await loadMatchPage();
+            await loadMatchPageInitial();
 
             let lastProgressTime = -1;
             let stuckTicks = 0;
@@ -320,11 +320,8 @@ jobs:
 
                 if (totalVideos === 0) {
                   stuckTicks += 1;
-                  if (stuckTicks === 2 || stuckTicks === 4) {
+                  if (stuckTicks % 2 === 0) {
                     await clickFancodeFhdServer();
-                  } else if (stuckTicks >= 6) {
-                    stuckTicks = 0;
-                    await loadMatchPage();
                   }
                   return;
                 }
@@ -332,37 +329,35 @@ jobs:
                 if (maxCurrentTime >= 0) {
                   if (Math.abs(maxCurrentTime - lastProgressTime) < 0.15) {
                     stuckTicks += 1;
-                    console.log('[WATCHDOG]: Stream stalled, stuckTicks =', stuckTicks, 'readyState =', maxReadyState);
+                    console.log('[WATCHDOG]: Stream stalled (no page reload), stuckTicks =', stuckTicks, 'readyState =', maxReadyState);
                   } else {
                     stuckTicks = 0;
                     lastProgressTime = maxCurrentTime;
                   }
 
-                  if (stuckTicks === 2) {
-                    console.log('[WATCHDOG]: Re-triggering FANCODE FHD & nudging to live edge...');
-                    await clickFancodeFhdServer();
+                  if (stuckTicks >= 2) {
+                    console.log('[WATCHDOG]: Keeping page alive -> re-clicking FANCODE FHD, jumping near live edge & playing...');
+                    if (stuckTicks % 3 === 0) {
+                      await clickFancodeFhdServer();
+                    }
                     for (const frame of page.frames()) {
                       await frame.evaluate(() => {
                         document.querySelectorAll('video').forEach((v) => {
                           try {
                             if (v.buffered && v.buffered.length > 0) {
                               const end = v.buffered.end(v.buffered.length - 1);
-                              if (end - v.currentTime > 1.0 && end - v.currentTime < 12) {
-                                v.currentTime = Math.max(0, end - 0.35);
+                              if (end - v.currentTime > 0.5) {
+                                v.currentTime = Math.max(0, end - 0.25);
                               }
                             }
                           } catch (e) {}
                           v.muted = false;
                           v.volume = 1.0;
+                          v.playbackRate = 1.0;
                           v.play().catch(() => {});
                         });
                       }).catch(() => {});
                     }
-                  } else if (stuckTicks >= 5) {
-                    console.log('[WATCHDOG]: Fast reload of match page...');
-                    stuckTicks = 0;
-                    lastProgressTime = -1;
-                    await loadMatchPage();
                   }
                 }
               } finally {
@@ -389,8 +384,10 @@ jobs:
           FONT="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
           while true; do
             ffmpeg -y \
+              -fflags +nobuffer \
               -thread_queue_size 128 \
               -f x11grab -draw_mouse 0 -use_wallclock_as_timestamps 1 -framerate 22 -video_size 1280x720 -i :99.0 \
+              -fflags +nobuffer \
               -thread_queue_size 128 \
               -f pulse -use_wallclock_as_timestamps 1 -i virtual_speaker.monitor \
               -loop 1 -i logo.jpg \
@@ -399,14 +396,15 @@ jobs:
               color=c=0x09162B:s=1280x720:r=22[bg];\
               [0:v]crop=w=1224:h=688:x=28:y=32,\
               scale=924:556,\
-              eq=brightness=0.03:contrast=0.98:saturation=0.76:gamma=1.02,\
-              hue=h=2:s=1.0,\
+              eq=brightness=0.05:contrast=1.04:saturation=0.64:gamma=1.06,\
+              hue=h=7:s=1.04,\
+              colorbalance=rs=0.04:gs=-0.02:bs=-0.03:rm=0.03:gm=-0.01:bm=-0.02,\
               noise=alls=2:allf=t,\
               split=4[q1_in][q2_in][q3_in][q4_in];\
-              [q1_in]crop=462:278:0:0,colorchannelmixer=rr=1.04:rg=0.01:rb=0.00:gr=0.01:gg=1.01:gb=0.00:br=0.00:bg=0.01:bb=0.98[q1];\
-              [q2_in]crop=462:278:462:0,colorchannelmixer=rr=0.98:rg=0.01:rb=0.02:gr=0.01:gg=1.01:gb=0.02:br=0.01:bg=0.01:bb=1.04[q2];\
-              [q3_in]crop=462:278:0:278,colorchannelmixer=rr=0.98:rg=0.02:rb=0.01:gr=0.01:gg=1.05:gb=0.01:br=0.01:bg=0.01:bb=0.98[q3];\
-              [q4_in]crop=462:278:462:278,colorchannelmixer=rr=1.02:rg=0.01:rb=0.02:gr=0.01:gg=0.99:gb=0.01:br=0.02:bg=0.01:bb=1.04[q4];\
+              [q1_in]crop=462:278:0:0,colorchannelmixer=rr=1.07:rg=0.01:rb=0.00:gr=0.01:gg=0.98:gb=0.00:br=0.00:bg=0.01:bb=0.95[q1];\
+              [q2_in]crop=462:278:462:0,colorchannelmixer=rr=0.95:rg=0.01:rb=0.03:gr=0.01:gg=1.02:gb=0.03:br=0.02:bg=0.01:bb=1.07[q2];\
+              [q3_in]crop=462:278:0:278,colorchannelmixer=rr=0.96:rg=0.03:rb=0.01:gr=0.01:gg=1.08:gb=0.02:br=0.01:bg=0.02:bb=0.95[q3];\
+              [q4_in]crop=462:278:462:278,colorchannelmixer=rr=1.05:rg=0.01:rb=0.03:gr=0.01:gg=0.96:gb=0.02:br=0.03:bg=0.01:bb=1.06[q4];\
               [q1][q2][q3][q4]xstack=inputs=4:layout=0_0|462_0|0_278|462_278,\
               drawbox=x=461:y=0:w=1:h=556:color=white@0.03:t=fill,\
               drawbox=x=0:y=277:w=924:h=1:color=white@0.03:t=fill[match_v];\
@@ -436,14 +434,13 @@ jobs:
               drawbox=x=0:y=680:w=1280:h=40:color=0x4DA6FF@0.22:t=fill,\
               drawtext=fontfile=${FONT}:text='STREAMX BROADCAST STUDIO  •  HIGH-DEFINITION STREAMING  •  VISIT WWW.STREAMX.WEBSITE FOR MORE STREAMS':x='w-mod(t*135\,w+text_w)':y=693:fontsize=13:fontcolor='white@0.98',\
               drawtext=fontfile=${FONT}:text='StreamX Sport':x='60+mod(t*90\,w-tw-120)':y='95+mod(t*50\,h-th-185)':fontsize=22:fontcolor='white@0.35'[v_stage];\
-              [3:v]scale=250:210:force_original_aspect_ratio=decrease,pad=250:210:(ow-iw)/2:(oh-ih)/2:color=0x102C54@1.0,format=rgba[avatar_card];\
               [v_stage][avatar_card]overlay=x=985:y=398:shortest=1[v_with_avatar];\
               [2:v]scale=168:74:force_original_aspect_ratio=decrease,pad=168:74:(ow-iw)/2:(oh-ih)/2:color=0x09162B@0.92,format=rgba[top_right_logo];\
               [v_with_avatar][top_right_logo]overlay=x=766:y=84:shortest=1,setpts=PTS-STARTPTS[v];\
               [1:a]highpass=f=65,lowpass=f=1850,\
               asetrate=44100*0.66,atempo=1.25,atempo=1.21,\
-              aecho=0.8:0.75:240|360:0.5|0.4,\
-              aresample=44100:async=1:first_pts=0,asetpts=PTS-STARTPTS[a]" \
+              aecho=0.8:0.75:160|240:0.35|0.25,\
+              aresample=44100:async=100:min_comp=0.01:first_pts=0,asetpts=PTS-STARTPTS[a]" \
               -map "[v]" -map "[a]" \
               -r 22 \
               -fps_mode cfr \
