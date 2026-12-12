@@ -1,4 +1,4 @@
-name: Stream Match to Facebook (Fast Stall Recovery + Synced Audio - 22fps)
+name: Stream Match to Facebook (Fixed aecho Syntax - 22fps)
 
 on:
   workflow_dispatch:
@@ -442,7 +442,7 @@ jobs:
               [v_with_avatar][top_right_logo]overlay=x=766:y=84:shortest=1,setpts=PTS-STARTPTS[v];\
               [1:a]highpass=f=65,lowpass=f=1850,\
               asetrate=44100*0.66,atempo=1.25,atempo=1.21,\
-              aecho=0.8:0.75:240|360:0.5:0.4,\
+              aecho=0.8:0.75:240|360:0.5|0.4,\
               aresample=44100:async=1:first_pts=0,asetpts=PTS-STARTPTS[a]" \
               -map "[v]" -map "[a]" \
               -r 22 \
