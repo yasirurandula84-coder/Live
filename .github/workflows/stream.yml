@@ -1,4 +1,4 @@
-name: Stream Match to Facebook (SA vs BAN - SKY CRICKET FHD + STREAMX SPORT)
+name: Stream Match to Facebook (Lower Match Color + Boosted 4-RGB Split - 22fps)
 
 on:
   workflow_dispatch:
@@ -398,15 +398,15 @@ jobs:
               color=c=0x09162B:s=1280x720:r=22[bg];\
               [0:v]crop=w=1224:h=688:x=28:y=32,\
               scale=924:556,\
-              eq=brightness=0.05:contrast=1.04:saturation=0.64:gamma=1.06,\
-              hue=h=7:s=1.04,\
-              colorbalance=rs=0.04:gs=-0.02:bs=-0.03:rm=0.03:gm=-0.01:bm=-0.02,\
+              eq=brightness=0.04:contrast=1.02:saturation=0.42:gamma=1.05,\
+              hue=h=7:s=0.85,\
+              colorbalance=rs=0.03:gs=-0.02:bs=-0.03:rm=0.02:gm=-0.01:bm=-0.02,\
               noise=alls=2:allf=t,\
               split=4[q1_in][q2_in][q3_in][q4_in];\
-              [q1_in]crop=462:278:0:0,colorchannelmixer=rr=1.07:rg=0.01:rb=0.00:gr=0.01:gg=0.98:gb=0.00:br=0.00:bg=0.01:bb=0.95[q1];\
-              [q2_in]crop=462:278:462:0,colorchannelmixer=rr=0.95:rg=0.01:rb=0.03:gr=0.01:gg=1.02:gb=0.03:br=0.02:bg=0.01:bb=1.07[q2];\
-              [q3_in]crop=462:278:0:278,colorchannelmixer=rr=0.96:rg=0.03:rb=0.01:gr=0.01:gg=1.08:gb=0.02:br=0.01:bg=0.02:bb=0.95[q3];\
-              [q4_in]crop=462:278:462:278,colorchannelmixer=rr=1.05:rg=0.01:rb=0.03:gr=0.01:gg=0.96:gb=0.02:br=0.03:bg=0.01:bb=1.06[q4];\
+              [q1_in]crop=462:278:0:0,colorchannelmixer=rr=1.16:rg=0.04:rb=0.00:gr=0.03:gg=0.94:gb=0.00:br=0.00:bg=0.03:bb=0.88[q1];\
+              [q2_in]crop=462:278:462:0,colorchannelmixer=rr=0.88:rg=0.03:rb=0.08:gr=0.03:gg=1.06:gb=0.07:br=0.05:bg=0.03:bb=1.18[q2];\
+              [q3_in]crop=462:278:0:278,colorchannelmixer=rr=0.90:rg=0.08:rb=0.03:gr=0.04:gg=1.18:gb=0.05:br=0.03:bg=0.05:bb=0.88[q3];\
+              [q4_in]crop=462:278:462:278,colorchannelmixer=rr=1.14:rg=0.03:rb=0.07:gr=0.03:gg=0.90:gb=0.05:br=0.07:bg=0.03:bb=1.15[q4];\
               [q1][q2][q3][q4]xstack=inputs=4:layout=0_0|462_0|0_278|462_278,\
               drawbox=x=461:y=0:w=1:h=556:color=white@0.03:t=fill,\
               drawbox=x=0:y=277:w=924:h=1:color=white@0.03:t=fill[match_v];\
