@@ -1,4 +1,4 @@
-name: Stream Match to Facebook (AUS vs NZ - FANCODE FHD + STREAMX SPORT)
+name: Stream Match to Facebook (FANCODE FHD Fullscreen - No Extra Play Click)
 
 on:
   workflow_dispatch:
@@ -99,25 +99,74 @@ jobs:
               window.open = function () { return null; };
             });
 
-            let tried540Once = false;
-            let serverActiveConfirmed = false;
+            let serverClickedOnce = false;
 
-            async function loadMatchPage() {
-              console.log('Navigating to match stream...');
-              tried540Once = false;
-              serverActiveConfirmed = false;
-              try {
-                await page.goto(TARGET_URL, {
-                  waitUntil: 'networkidle2',
-                  timeout: 60000
-                });
-                console.log('Loaded URL:', page.url());
-              } catch (e) {
-                console.log('Navigation error:', e.message);
+            async function applyFullscreenLayout() {
+              for (const frame of page.frames()) {
+                await frame.evaluate(async () => {
+                  window.open = function () { return null; };
+
+                  const styleId = 'server-fullscreen-layout-style';
+                  if (!document.getElementById(styleId)) {
+                    const style = document.createElement('style');
+                    style.id = styleId;
+                    style.textContent = `
+                      html, body {
+                        margin: 0 !important;
+                        padding: 0 !important;
+                        width: 1280px !important;
+                        height: 720px !important;
+                        overflow: hidden !important;
+                        background: #000 !important;
+                      }
+                      iframe, video {
+                        position: fixed !important;
+                        top: 0 !important;
+                        left: 0 !important;
+                        width: 1280px !important;
+                        height: 720px !important;
+                        max-width: 1280px !important;
+                        max-height: 720px !important;
+                        z-index: 2147483647 !important;
+                        background: #000 !important;
+                        object-fit: contain !important;
+                      }
+                    `;
+                    (document.head || document.documentElement).appendChild(style);
+                  }
+
+                  const videos = Array.from(document.querySelectorAll('video'));
+                  for (const v of videos) {
+                    v.muted = false;
+                    v.volume = 1.0;
+                    v.controls = false;
+                    v.preload = 'auto';
+                    v.playbackRate = 1.0;
+                    v.disablePictureInPicture = true;
+                    v.style.display = 'block';
+                    v.style.visibility = 'visible';
+                    v.style.opacity = '1';
+                    v.style.position = 'fixed';
+                    v.style.top = '0';
+                    v.style.left = '0';
+                    v.style.width = '1280px';
+                    v.style.height = '720px';
+                    v.style.zIndex = '2147483647';
+                    v.style.objectFit = 'contain';
+                    try {
+                      if (!document.fullscreenElement && typeof v.requestFullscreen === 'function') {
+                        await v.requestFullscreen().catch(() => {});
+                      }
+                    } catch (e) {}
+                    try {
+                      if (v.paused || v.ended) {
+                        await v.play();
+                      }
+                    } catch (e) {}
+                  }
+                }).catch(() => {});
               }
             }
-
-            await loadMatchPage();
 
             async function clickFancodeFhdServer() {
               for (const frame of page.frames()) {
@@ -191,7 +240,10 @@ jobs:
                     await page.mouse.move(boxInfo.x, boxInfo.y);
                     await page.mouse.click(boxInfo.x, boxInfo.y);
                   } catch (e) {}
+                  serverClickedOnce = true;
                   console.log('[SERVER]: Clicked FANCODE FHD ->', boxInfo.text, `(${Math.round(boxInfo.x)}, ${Math.round(boxInfo.y)})`);
+                  await new Promise((r) => setTimeout(r, 800));
+                  await applyFullscreenLayout();
                   return true;
                 }
               }
@@ -200,137 +252,54 @@ jobs:
               return false;
             }
 
-            async function select540pIfAvailable(frame) {
-              return frame.evaluate(() => {
-                let selected540p = false;
-
-                const selects = Array.from(document.querySelectorAll('select'));
-                for (const sel of selects) {
-                  for (const opt of Array.from(sel.options)) {
-                    const txt = ((opt.textContent || '') + ' ' + (opt.value || '')).toLowerCase();
-                    if (txt.includes('540p') || txt.includes('540')) {
-                      sel.value = opt.value;
-                      sel.dispatchEvent(new Event('change', { bubbles: true }));
-                      selected540p = true;
-                    }
-                  }
-                }
-
-                const candidates = Array.from(
-                  document.querySelectorAll('button, [role="menuitem"], [role="option"], li')
-                );
-                for (const el of candidates) {
-                  const ownText = (el.textContent || '').trim().toLowerCase();
-                  if (ownText === '540p' || ownText === '540') {
-                    try {
-                      el.click();
-                      selected540p = true;
-                    } catch (e) {}
-                  }
-                }
-
-                return selected540p;
-              }).catch(() => false);
+            async function loadMatchPage() {
+              console.log('Navigating to match stream...');
+              serverClickedOnce = false;
+              try {
+                await page.goto(TARGET_URL, {
+                  waitUntil: 'networkidle2',
+                  timeout: 60000
+                });
+                console.log('Loaded URL:', page.url());
+                await clickFancodeFhdServer();
+              } catch (e) {
+                console.log('Navigation error:', e.message);
+              }
             }
+
+            await loadMatchPage();
 
             let lastProgressTime = -1;
             let stuckTicks = 0;
-            let noVideoTicks = 0;
 
-            async function ensureFullscreenAutoPlayInFrames() {
-              const frames = page.frames();
-              let anyVideoFound = false;
-              let maxCurrentTime = -1;
-              let maxReadyState = 0;
-
-              if (!serverActiveConfirmed) {
+            async function monitorServerFullscreen() {
+              if (!serverClickedOnce) {
                 await clickFancodeFhdServer();
-                await new Promise((r) => setTimeout(r, 1200));
               }
 
+              await applyFullscreenLayout();
+
+              const frames = page.frames();
+              let maxCurrentTime = -1;
+              let maxReadyState = 0;
+              let totalVideos = 0;
+
               for (let i = 0; i < frames.length; i++) {
-                let q540 = false;
-                if (!tried540Once) {
-                  q540 = await select540pIfAvailable(frames[i]);
-                }
-
-                const info = await frames[i].evaluate(async (frameIdx, picked540) => {
-                  window.open = function () { return null; };
-
-                  const styleId = 'force-clean-fullscreen-style';
-                  if (!document.getElementById(styleId)) {
-                    const style = document.createElement('style');
-                    style.id = styleId;
-                    style.textContent = `
-                      html, body {
-                        margin: 0 !important;
-                        padding: 0 !important;
-                        width: 1280px !important;
-                        height: 720px !important;
-                        overflow: hidden !important;
-                        background: #000 !important;
-                      }
-                      iframe, video {
-                        position: fixed !important;
-                        top: 0 !important;
-                        left: 0 !important;
-                        width: 1280px !important;
-                        height: 720px !important;
-                        max-width: 1280px !important;
-                        max-height: 720px !important;
-                        z-index: 2147483647 !important;
-                        background: #000 !important;
-                        object-fit: contain !important;
-                      }
-                    `;
-                    (document.head || document.documentElement).appendChild(style);
-                  }
-
+                const info = await frames[i].evaluate((frameIdx) => {
                   const videos = Array.from(document.querySelectorAll('video'));
-                  for (const v of videos) {
-                    v.muted = false;
-                    v.volume = 1.0;
-                    v.controls = false;
-                    v.preload = 'auto';
-                    v.playbackRate = 1.0;
-                    v.disablePictureInPicture = true;
-                    v.style.display = 'block';
-                    v.style.visibility = 'visible';
-                    v.style.opacity = '1';
-                    v.style.position = 'fixed';
-                    v.style.top = '0';
-                    v.style.left = '0';
-                    v.style.width = '1280px';
-                    v.style.height = '720px';
-                    v.style.zIndex = '2147483647';
-                    v.style.objectFit = 'contain';
-                    try {
-                      if (!document.fullscreenElement && typeof v.requestFullscreen === 'function') {
-                        await v.requestFullscreen().catch(() => {});
-                      }
-                    } catch (e) {}
-                    try {
-                      if (v.paused || v.ended) {
-                        await v.play();
-                      }
-                    } catch (e) {}
-                  }
-
                   return {
                     frameIdx,
-                    picked540,
                     videos: videos.length,
                     paused: videos.map((v) => v.paused),
                     currentTimes: videos.map((v) => Number((v.currentTime || 0).toFixed(2))),
-                    readyStates: videos.map((v) => v.readyState),
-                    networkStates: videos.map((v) => v.networkState)
+                    readyStates: videos.map((v) => v.readyState)
                   };
-                }, i, q540).catch((e) => ({ frameIdx: i, err: e.message }));
+                }, i).catch((e) => ({ frameIdx: i, err: e.message }));
 
                 console.log('[PLAYER SYNC]:', JSON.stringify(info));
 
                 if (info && info.videos > 0) {
-                  anyVideoFound = true;
+                  totalVideos += info.videos;
                   for (const ct of info.currentTimes || []) {
                     if (ct > maxCurrentTime) maxCurrentTime = ct;
                   }
@@ -340,34 +309,21 @@ jobs:
                 }
               }
 
-              if (!anyVideoFound) {
-                noVideoTicks += 1;
-                console.log('[WATCHDOG]: No video element found, noVideoTicks =', noVideoTicks);
-                if (noVideoTicks === 3 || noVideoTicks === 6) {
-                  await clickFancodeFhdServer();
-                }
-                if (noVideoTicks >= 9) {
-                  noVideoTicks = 0;
-                  await loadMatchPage();
-                }
+              if (totalVideos === 0 && !serverClickedOnce) {
+                await clickFancodeFhdServer();
                 return;
               }
-
-              noVideoTicks = 0;
-              tried540Once = true;
 
               if (maxCurrentTime >= 0) {
                 if (Math.abs(maxCurrentTime - lastProgressTime) < 0.1) {
                   stuckTicks += 1;
-                  console.log('[WATCHDOG]: Video stalled, stuckTicks =', stuckTicks, 'readyState =', maxReadyState);
+                  console.log('[WATCHDOG]: Stream stalled, stuckTicks =', stuckTicks, 'readyState =', maxReadyState);
                 } else {
                   stuckTicks = 0;
                   lastProgressTime = maxCurrentTime;
-                  serverActiveConfirmed = true;
                 }
 
-                if (stuckTicks === 2 || stuckTicks === 5) {
-                  console.log('[WATCHDOG]: Nudging to live edge & forcing play()...');
+                if (stuckTicks === 3 || stuckTicks === 6) {
                   for (const frame of page.frames()) {
                     await frame.evaluate(() => {
                       document.querySelectorAll('video').forEach((v) => {
@@ -383,19 +339,18 @@ jobs:
                       });
                     }).catch(() => {});
                   }
-                } else if (stuckTicks >= 9) {
-                  console.log('[WATCHDOG]: Video stalled too long, reloading page...');
+                } else if (stuckTicks >= 10) {
+                  console.log('[WATCHDOG]: Stream stalled too long, reloading match page...');
                   stuckTicks = 0;
                   lastProgressTime = -1;
-                  serverActiveConfirmed = false;
                   await loadMatchPage();
                 }
               }
             }
 
-            await new Promise((r) => setTimeout(r, 10000));
-            await ensureFullscreenAutoPlayInFrames();
-            setInterval(ensureFullscreenAutoPlayInFrames, 10000);
+            await new Promise((r) => setTimeout(r, 8000));
+            await monitorServerFullscreen();
+            setInterval(monitorServerFullscreen, 10000);
 
             await new Promise(() => {});
           })();
