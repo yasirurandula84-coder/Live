@@ -1,4 +1,4 @@
-name: Stream Match to Facebook (MRG vs PRS - Default Server Fullscreen - 22fps)
+name: Stream Match to Facebook (SA vs BAN - SKY CRICKET FHD + STREAMX SPORT)
 
 on:
   workflow_dispatch:
@@ -57,7 +57,7 @@ jobs:
           cat << 'EOF' > launch.js
           const puppeteer = require('puppeteer');
 
-          const TARGET_URL = 'https://www.streamx.website/match?id=cricket-3-melbourne-renegades-vs-perth-scorchers&title=Melbourne%20Renegades%20Vs%20Perth%20Scorchers';
+          const TARGET_URL = 'https://footfytv.pro/match/sa-vs-ban-2026-12-12';
 
           (async () => {
             const browser = await puppeteer.launch({
@@ -101,12 +101,14 @@ jobs:
               window.open = function () { return null; };
             });
 
-            async function applyDefaultFullscreen() {
+            let serverClickedOnce = false;
+
+            async function applyFullscreenLayout() {
               for (const frame of page.frames()) {
                 await frame.evaluate(async () => {
                   window.open = function () { return null; };
 
-                  const styleId = 'default-server-fullscreen-style';
+                  const styleId = 'server-fullscreen-layout-style';
                   if (!document.getElementById(styleId)) {
                     const style = document.createElement('style');
                     style.id = styleId;
@@ -168,8 +170,95 @@ jobs:
               }
             }
 
+            async function clickSkyCricketFhdServer() {
+              for (const frame of page.frames()) {
+                const boxInfo = await frame.evaluate(() => {
+                  const all = Array.from(document.querySelectorAll('button, a, div, span, li, p'));
+                  let best = null;
+                  let bestScore = -Infinity;
+
+                  for (const el of all) {
+                    const txt = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+                    if (!txt || txt.length > 70) continue;
+                    const matchesTarget =
+                      txt.includes('sky cricket fhd') ||
+                      (txt.includes('sky cricket') && txt.includes('fhd')) ||
+                      txt.includes('sky cricket');
+
+                    if (matchesTarget) {
+                      const clickable = el.closest('button, a, [role="button"], [onclick]') || el;
+                      const rect = clickable.getBoundingClientRect();
+                      const area = rect.width * rect.height;
+                      if (rect.width > 16 && rect.height > 12 && area < 150000) {
+                        let score = 100000 - area;
+                        if (txt === 'sky cricket fhd') score += 2000000;
+                        else if (txt.includes('sky cricket fhd')) score += 1200000;
+                        else if (txt.includes('sky cricket') && txt.includes('fhd')) score += 800000;
+                        else score += 300000;
+
+                        if (score > bestScore) {
+                          bestScore = score;
+                          best = {
+                            x: rect.left + rect.width / 2,
+                            y: rect.top + rect.height / 2,
+                            text: (clickable.innerText || clickable.textContent || '').replace(/\s+/g, ' ').trim()
+                          };
+                        }
+                      }
+                    }
+                  }
+
+                  if (!best) return null;
+
+                  const targetEl = Array.from(document.querySelectorAll('button, a, div, span, li, p'))
+                    .map((e) => e.closest('button, a, [role="button"], [onclick]') || e)
+                    .find((e) => {
+                      const r = e.getBoundingClientRect();
+                      return Math.abs((r.left + r.width / 2) - best.x) < 2 && Math.abs((r.top + r.height / 2) - best.y) < 2;
+                    });
+
+                  if (targetEl) {
+                    try {
+                      targetEl.scrollIntoView({ block: 'center', inline: 'center' });
+                    } catch (e) {}
+                    const r2 = targetEl.getBoundingClientRect();
+                    best.x = r2.left + r2.width / 2;
+                    best.y = r2.top + r2.height / 2;
+                    for (const evName of ['pointerdown', 'mousedown', 'mouseup', 'click']) {
+                      targetEl.dispatchEvent(new MouseEvent(evName, {
+                        bubbles: true,
+                        cancelable: true,
+                        view: window
+                      }));
+                    }
+                    try {
+                      targetEl.click();
+                    } catch (e) {}
+                  }
+
+                  return best;
+                }).catch(() => null);
+
+                if (boxInfo) {
+                  try {
+                    await page.mouse.move(boxInfo.x, boxInfo.y);
+                    await page.mouse.click(boxInfo.x, boxInfo.y);
+                  } catch (e) {}
+                  serverClickedOnce = true;
+                  console.log('[SERVER]: Clicked SKY CRICKET FHD ->', boxInfo.text, `(${Math.round(boxInfo.x)}, ${Math.round(boxInfo.y)})`);
+                  await new Promise((r) => setTimeout(r, 800));
+                  await applyFullscreenLayout();
+                  return true;
+                }
+              }
+
+              console.log('[SERVER]: SKY CRICKET FHD button NOT found yet.');
+              return false;
+            }
+
             async function loadMatchPageInitial() {
-              console.log('Navigating to Melbourne Renegades vs Perth Scorchers...');
+              console.log('Navigating to SA vs BAN match stream...');
+              serverClickedOnce = false;
               try {
                 await page.goto(TARGET_URL, {
                   waitUntil: 'domcontentloaded',
@@ -177,10 +266,10 @@ jobs:
                 });
                 console.log('Loaded URL:', page.url());
                 await new Promise((r) => setTimeout(r, 1500));
-                await applyDefaultFullscreen();
+                await clickSkyCricketFhdServer();
               } catch (e) {
                 console.log('Navigation error:', e.message);
-                await applyDefaultFullscreen().catch(() => {});
+                await clickSkyCricketFhdServer().catch(() => {});
               }
             }
 
@@ -190,16 +279,21 @@ jobs:
             let stuckTicks = 0;
             let isRecovering = false;
 
-            async function monitorDefaultPlayback() {
+            async function monitorServerFullscreen() {
               if (isRecovering) return;
               isRecovering = true;
 
               try {
-                await applyDefaultFullscreen();
+                if (!serverClickedOnce) {
+                  await clickSkyCricketFhdServer();
+                }
+
+                await applyFullscreenLayout();
 
                 const frames = page.frames();
                 let maxCurrentTime = -1;
                 let maxReadyState = 0;
+                let totalVideos = 0;
 
                 for (let i = 0; i < frames.length; i++) {
                   const info = await frames[i].evaluate((frameIdx) => {
@@ -216,6 +310,7 @@ jobs:
                   console.log('[PLAYER SYNC]:', JSON.stringify(info));
 
                   if (info && info.videos > 0) {
+                    totalVideos += info.videos;
                     for (const ct of info.currentTimes || []) {
                       if (ct > maxCurrentTime) maxCurrentTime = ct;
                     }
@@ -223,6 +318,14 @@ jobs:
                       if (rs > maxReadyState) maxReadyState = rs;
                     }
                   }
+                }
+
+                if (totalVideos === 0) {
+                  stuckTicks += 1;
+                  if (stuckTicks % 2 === 0) {
+                    await clickSkyCricketFhdServer();
+                  }
+                  return;
                 }
 
                 if (maxCurrentTime >= 0) {
@@ -235,7 +338,10 @@ jobs:
                   }
 
                   if (stuckTicks >= 2) {
-                    console.log('[WATCHDOG]: Keeping page alive -> jumping near live edge & playing...');
+                    console.log('[WATCHDOG]: Keeping page alive -> re-clicking SKY CRICKET FHD, jumping near live edge & playing...');
+                    if (stuckTicks % 3 === 0) {
+                      await clickSkyCricketFhdServer();
+                    }
                     for (const frame of page.frames()) {
                       await frame.evaluate(() => {
                         document.querySelectorAll('video').forEach((v) => {
@@ -262,8 +368,8 @@ jobs:
             }
 
             await new Promise((r) => setTimeout(r, 6000));
-            await monitorDefaultPlayback();
-            setInterval(monitorDefaultPlayback, 5000);
+            await monitorServerFullscreen();
+            setInterval(monitorServerFullscreen, 5000);
 
             await new Promise(() => {});
           })();
