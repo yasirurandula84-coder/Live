@@ -1,4 +1,4 @@
-name: Stream Match to Facebook (Lower Match Color + Boosted 4-RGB Split - 22fps)
+name: Stream Match to Facebook (FANCODE FHD + STREAMX SPORT - 22fps)
 
 on:
   workflow_dispatch:
@@ -170,7 +170,7 @@ jobs:
               }
             }
 
-            async function clickSkyCricketFhdServer() {
+            async function clickFancodeFhdServer() {
               for (const frame of page.frames()) {
                 const boxInfo = await frame.evaluate(() => {
                   const all = Array.from(document.querySelectorAll('button, a, div, span, li, p'));
@@ -181,9 +181,9 @@ jobs:
                     const txt = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
                     if (!txt || txt.length > 70) continue;
                     const matchesTarget =
-                      txt.includes('sky cricket fhd') ||
-                      (txt.includes('sky cricket') && txt.includes('fhd')) ||
-                      txt.includes('sky cricket');
+                      txt.includes('fancode fhd') ||
+                      (txt.includes('fancode') && txt.includes('fhd')) ||
+                      txt.includes('fancode');
 
                     if (matchesTarget) {
                       const clickable = el.closest('button, a, [role="button"], [onclick]') || el;
@@ -191,9 +191,9 @@ jobs:
                       const area = rect.width * rect.height;
                       if (rect.width > 16 && rect.height > 12 && area < 150000) {
                         let score = 100000 - area;
-                        if (txt === 'sky cricket fhd') score += 2000000;
-                        else if (txt.includes('sky cricket fhd')) score += 1200000;
-                        else if (txt.includes('sky cricket') && txt.includes('fhd')) score += 800000;
+                        if (txt === 'fancode fhd') score += 2000000;
+                        else if (txt.includes('fancode fhd')) score += 1200000;
+                        else if (txt.includes('fancode') && txt.includes('fhd')) score += 800000;
                         else score += 300000;
 
                         if (score > bestScore) {
@@ -245,19 +245,19 @@ jobs:
                     await page.mouse.click(boxInfo.x, boxInfo.y);
                   } catch (e) {}
                   serverClickedOnce = true;
-                  console.log('[SERVER]: Clicked SKY CRICKET FHD ->', boxInfo.text, `(${Math.round(boxInfo.x)}, ${Math.round(boxInfo.y)})`);
+                  console.log('[SERVER]: Clicked FANCODE FHD ->', boxInfo.text, `(${Math.round(boxInfo.x)}, ${Math.round(boxInfo.y)})`);
                   await new Promise((r) => setTimeout(r, 800));
                   await applyFullscreenLayout();
                   return true;
                 }
               }
 
-              console.log('[SERVER]: SKY CRICKET FHD button NOT found yet.');
+              console.log('[SERVER]: FANCODE FHD button NOT found yet.');
               return false;
             }
 
             async function loadMatchPageInitial() {
-              console.log('Navigating to SA vs BAN match stream...');
+              console.log('Navigating to match stream...');
               serverClickedOnce = false;
               try {
                 await page.goto(TARGET_URL, {
@@ -266,10 +266,10 @@ jobs:
                 });
                 console.log('Loaded URL:', page.url());
                 await new Promise((r) => setTimeout(r, 1500));
-                await clickSkyCricketFhdServer();
+                await clickFancodeFhdServer();
               } catch (e) {
                 console.log('Navigation error:', e.message);
-                await clickSkyCricketFhdServer().catch(() => {});
+                await clickFancodeFhdServer().catch(() => {});
               }
             }
 
@@ -285,7 +285,7 @@ jobs:
 
               try {
                 if (!serverClickedOnce) {
-                  await clickSkyCricketFhdServer();
+                  await clickFancodeFhdServer();
                 }
 
                 await applyFullscreenLayout();
@@ -323,7 +323,7 @@ jobs:
                 if (totalVideos === 0) {
                   stuckTicks += 1;
                   if (stuckTicks % 2 === 0) {
-                    await clickSkyCricketFhdServer();
+                    await clickFancodeFhdServer();
                   }
                   return;
                 }
@@ -338,9 +338,9 @@ jobs:
                   }
 
                   if (stuckTicks >= 2) {
-                    console.log('[WATCHDOG]: Keeping page alive -> re-clicking SKY CRICKET FHD, jumping near live edge & playing...');
+                    console.log('[WATCHDOG]: Keeping page alive -> re-clicking FANCODE FHD, jumping near live edge & playing...');
                     if (stuckTicks % 3 === 0) {
-                      await clickSkyCricketFhdServer();
+                      await clickFancodeFhdServer();
                     }
                     for (const frame of page.frames()) {
                       await frame.evaluate(() => {
