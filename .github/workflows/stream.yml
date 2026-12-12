@@ -1,4 +1,4 @@
-name: Stream Direct Link to Facebook (Balanced RGB + Subtle Micro-Variations)
+name: Stream Direct Link to Facebook (Synced Audio + 22fps)
 
 on:
   workflow_dispatch:
@@ -279,11 +279,11 @@ jobs:
               drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='STREAMX BROADCAST STUDIO  •  HIGH-DEFINITION STREAMING  •  VISIT WWW.STREAMX.WEBSITE FOR MORE STREAMS':x='w-mod(t*135\,w+text_w)':y=702:fontsize=12:fontcolor='white@0.98',\
               drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='StreamX Live':x='60+mod(t*95\,w-tw-120)':y='90+mod(t*55\,h-th-150)':fontsize=24:fontcolor='white@0.42':shadowcolor='black@0.35':shadowx=2:shadowy=2[v_base];\
               [2:v]scale=180:82:force_original_aspect_ratio=decrease,pad=180:82:(ow-iw)/2:(oh-ih)/2:color=black@0.0,format=rgba[logo_scaled];\
-              [v_base][logo_scaled]overlay=x=1085:y=14:shortest=1[v];\
+              [v_base][logo_scaled]overlay=x=1085:y=14:shortest=1,setpts=PTS-STARTPTS[v];\
               [1:a]highpass=f=65,lowpass=f=1850,\
               asetrate=44100*0.66,atempo=1.25,atempo=1.21,\
               aecho=0.8:0.75:320|460:0.55|0.45,\
-              aresample=44100:async=1000:min_comp=0.01:first_pts=0,asetpts=PTS-STARTPTS[a]" \
+              aresample=44100:async=1:min_comp=0.005:first_pts=0,asetpts=PTS-STARTPTS[a]" \
               -map "[v]" -map "[a]" \
               -r 22 \
               -fps_mode cfr \
